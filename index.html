@@ -339,22 +339,28 @@ const ease = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
 /* =====================================================================
    AUDIO ENGINE (Web Audio synthesis, soft pentatonic, reverb)
    ===================================================================== */
+const TOUCH_DEVICE = (navigator.maxTouchPoints||0) > 0 || /Android/i.test(navigator.userAgent);
+const MAX_VOICES = TOUCH_DEVICE ? 24 : 32;
 const Audio = {
  ctx:null, master:null, dry:null, wet:null, pad:null, level:1,
  init(){
   if(this.ctx) { if(this.ctx.state==="suspended") this.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
-  const c = this.ctx = new AC();
+  /* A slightly larger audio buffer stops crackling on tablets when the screen is busy (about 60-80 ms, still immediate to the child). */
+  let c; try{ c = new AC({latencyHint: TOUCH_DEVICE ? 0.08 : "interactive"}); }catch(e){ c = new AC(); }
+  this.ctx = c;
   this.master = c.createGain(); this.master.gain.value = 0;
   const comp = c.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=4;
   this.master.connect(comp); comp.connect(c.destination);
   this.dry = c.createGain(); this.dry.gain.value = .8; this.dry.connect(this.master);
-  const conv = c.createConvolver(); conv.buffer = this.impulse(3.2);
-  this.wet = c.createGain(); this.wet.gain.value = .45; this.wet.connect(conv); conv.connect(this.master);
+  const conv = c.createConvolver(); conv.normalize = true; conv.buffer = this.impulse(TOUCH_DEVICE ? 1.8 : 2.4);
+  const tone = c.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 3200; tone.Q.value = .5;
+  this.wet = c.createGain(); this.wet.gain.value = .4; this.wet.connect(tone); tone.connect(conv); conv.connect(this.master);
  },
  impulse(sec){
   const c=this.ctx, len=c.sampleRate*sec, b=c.createBuffer(2,len,c.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+  const fade=c.sampleRate*.012;
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch); let lp=0; for(let i=0;i<len;i++){ lp+=((Math.random()*2-1)-lp)*.35; d[i]=lp*Math.pow(1-i/len,2.6)*Math.min(1,i/fade); }}
   return b;
  },
  applyLevel(fade=0.6){
@@ -364,27 +370,36 @@ const Audio = {
   g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(lv*.9, t+fade);
  },
  freq(root, step){ const pent=[0,2,4,7,9]; const o=Math.floor(step/5), s=((step%5)+5)%5; return root*Math.pow(2,(o*12+pent[s])/12); },
+ live:[],
+ /* cap overlapping notes so a tablet never falls behind (falling behind is what sounds like crackling) */
+ allow(t, dur){
+  const now=this.ctx.currentTime; this.live=this.live.filter(v=>v[1]>now);
+  let over=0, burst=0; for(const v of this.live){ if(v[0]<=t && v[1]>t) over++; if(Math.abs(v[0]-t)<.15) burst++; }
+  if(over>=MAX_VOICES || burst>=10) return false;
+  this.live.push([t,t+dur+.05]); return true;
+ },
  note(f, o={}){
   if(!this.ctx || settings.sound===0) return;
   const c=this.ctx, t=c.currentTime+(o.delay||0);
+  if(!this.allow(t,o.dur||1.8)) return;
   const dur=o.dur||1.8, g=c.createGain(), pan=c.createStereoPanner?c.createStereoPanner():null;
   const o1=c.createOscillator(); o1.type=o.type||"sine"; o1.frequency.value=f;
-  const o2=c.createOscillator(); o2.type="triangle"; o2.frequency.value=f*2.001;
-  const g2=c.createGain(); g2.gain.value=o.bright==null?.18:o.bright;
-  o1.connect(g); o2.connect(g2); g2.connect(g);
+  const br=o.bright==null?.18:o.bright, o2=br>.02?c.createOscillator():null, g2=o2?c.createGain():null;
+  o1.connect(g); if(o2){ o2.type="triangle"; o2.frequency.value=f*2.001; g2.gain.value=br; o2.connect(g2); g2.connect(g); }
   const peak=(o.gain||.16);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+(o.attack||.012));
   g.gain.exponentialRampToValueAtTime(.0001,t+dur);
   let out=g; if(pan){pan.pan.value=clamp(o.pan||0,-1,1); g.connect(pan); out=pan;}
   out.connect(this.dry); out.connect(this.wet);
-  o1.start(t); o2.start(t); o1.stop(t+dur+.05); o2.stop(t+dur+.05);
+  o1.start(t); o1.stop(t+dur+.05); if(o2){ o2.start(t); o2.stop(t+dur+.05); }
+  o1.onended=()=>{ try{ o1.disconnect(); if(o2){ o2.disconnect(); g2.disconnect(); } g.disconnect(); if(pan) pan.disconnect(); }catch(e){} };
  },
  bubble(o={}){
   if(!this.ctx || settings.sound===0) return;
-  const c=this.ctx,t=c.currentTime+(o.delay||0), os=c.createOscillator(), g=c.createGain();
+  const c=this.ctx,t=c.currentTime+(o.delay||0); if(!this.allow(t,.2)) return; const os=c.createOscillator(), g=c.createGain();
   const f=o.f||rnd(500,900); os.frequency.setValueAtTime(f,t); os.frequency.exponentialRampToValueAtTime(f*2.2,t+.09);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(o.gain||.05,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+.14);
-  os.connect(g); g.connect(this.dry); g.connect(this.wet); os.start(t); os.stop(t+.2);
+  os.connect(g); g.connect(this.dry); g.connect(this.wet); os.start(t); os.stop(t+.2); os.onended=()=>{ try{ os.disconnect(); g.disconnect(); }catch(e){} };
  },
  setPad(root){
   if(!this.ctx) return;
