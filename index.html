@@ -95,6 +95,11 @@ input[type=text]:focus,select:focus,textarea:focus{border-color:var(--accent)}
 #stage{position:fixed;inset:0;touch-action:none;cursor:none}
 #stage.cursor{cursor:default}
 canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#exitBtn{position:absolute;bottom:18px;right:18px;z-index:5;display:flex;align-items:center;gap:8px;
+  padding:12px 18px 12px 14px;min-height:52px;border-radius:999px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(10,12,28,.55);color:rgba(255,255,255,.85);font-size:15px;cursor:pointer;backdrop-filter:blur(6px);touch-action:manipulation}
+#exitBtn svg{width:22px;height:22px}
+#exitBtn:active{background:rgba(255,255,255,.2)}
 
 /* ---------- Overlays ---------- */
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,4,12,.72);backdrop-filter:blur(10px);z-index:10;overflow:auto;padding:20px}
@@ -186,7 +191,9 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
 </section>
 
 <!-- ================= KID MODE ================= -->
-<section id="stage" class="hidden"><canvas id="c"></canvas></section>
+<section id="stage" class="hidden"><canvas id="c"></canvas>
+ <button id="exitBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M10 9v6M14 9v6"/></svg><span data-t="exitBtn"></span></button>
+</section>
 
 <!-- ================= PAUSE (therapist) ================= -->
 <div id="pause" class="overlay hidden">
@@ -242,8 +249,8 @@ const STR = {
   sw1:"Switch 1",sw2:"Switch 2",presets:"Child presets",load:"Load",save:"Save",choosePreset:"Saved presets",
   privacy:"Presets and session records are stored only in this browser on this device.",
   recent:"Recent sessions",noRecent:"No sessions yet.",start:"Start session",
-  exitHint:"During a session, hold the top-left corner for 3 seconds (or press Ctrl+Alt+P) to open the therapist panel.",
-  paused:"Therapist panel",volume:"Volume",resume:"Resume",next:"Next scene",end:"End session",
+  exitHint:"During a session, press Exit at the bottom right (or hold the top-left corner for 3 seconds, or press Ctrl+Alt+P) to open the therapist panel: resume, next scene or end session.",
+  paused:"Therapist panel",exitBtn:"Exit",volume:"Volume",resume:"Resume",next:"Next scene",end:"End session",
   summary:"Session summary",scene:"Scene",time:"Time",actions:"Actions",apm:"Per min",first:"First response",
   promptsCol:"Prompts",resp:"Responded",catches:"Catches",total:"Total",notesPh:"Therapist notes (optional)",
   csv:"Download CSV",print:"Print",newSession:"New session",savedAs:"Preset saved.",needScene:"Select at least one scene.",
@@ -263,8 +270,8 @@ const STR = {
   sw1:"מתג 1",sw2:"מתג 2",presets:"הגדרות שמורות לילד/ה",load:"טעינה",save:"שמירה",choosePreset:"הגדרות שמורות",
   privacy:"ההגדרות ורישומי המפגשים נשמרים רק בדפדפן זה במכשיר זה.",
   recent:"מפגשים אחרונים",noRecent:"אין מפגשים עדיין.",start:"התחלת מפגש",
-  exitHint:"במהלך המפגש: החזיקו את הפינה השמאלית העליונה 3 שניות (או Ctrl+Alt+P) לפתיחת לוח המטפל/ת.",
-  paused:"לוח המטפל/ת",volume:"עוצמת שמע",resume:"המשך",next:"לסצנה הבאה",end:"סיום מפגש",
+  exitHint:"במהלך המפגש: לחצו על יציאה בפינה הימנית התחתונה (או החזיקו את הפינה השמאלית העליונה 3 שניות, או Ctrl+Alt+P) לפתיחת לוח המטפל/ת: המשך, סצנה הבאה או סיום מפגש.",
+  paused:"לוח המטפל/ת",exitBtn:"יציאה",volume:"עוצמת שמע",resume:"המשך",next:"לסצנה הבאה",end:"סיום מפגש",
   summary:"סיכום מפגש",scene:"סצנה",time:"זמן",actions:"פעולות",apm:"לדקה",first:"תגובה ראשונה",
   promptsCol:"רמזים",resp:"הגיב/ה",catches:"תפיסות",total:"סה״כ",notesPh:"הערות המטפל/ת (רשות)",
   csv:"הורדת CSV",print:"הדפסה",newSession:"מפגש חדש",savedAs:"ההגדרות נשמרו.",needScene:"יש לבחור לפחות סצנה אחת.",
@@ -1063,6 +1070,9 @@ const UI = {
   $("btnStart").onclick=()=>this.startSession();
   $("btnSave").onclick=()=>{ const name=settings.child||("Preset "+(Object.keys(LS.get("presets",{})).length+1)); const p=LS.get("presets",{}); const c=Object.assign({},settings); delete c.lang; p[name]=c; LS.set("presets",p); this.presets(name); };
   $("btnLoad").onclick=()=>{ const p=LS.get("presets",{})[$("presetSel").value]; if(p){ settings=Object.assign({},settings,p); this.save(); this.build(); } };
+  const eb=$("exitBtn");
+  eb.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); this.showPause(); };
+  eb.onkeydown=e=>e.preventDefault();  // switch keys must not trigger the button
   $("pResume").onclick=()=>this.hidePause();
   $("pNext").onclick=()=>{ this.hidePause(); if(Session.scene&&!Session.scene.choice&&Session.segIdx<Session.plan.length-1) Session.nextSegment(); };
   $("pEnd").onclick=()=>Session.endNow();
