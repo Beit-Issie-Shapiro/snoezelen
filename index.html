@@ -84,6 +84,7 @@ input[type=text]:focus,select:focus,textarea:focus{border-color:var(--accent)}
 .start:disabled{opacity:.4;cursor:not-allowed}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 14px;cursor:pointer;font-size:14px}
 .btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
 .note{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.5}
 .switchtest{display:flex;gap:8px;margin-top:10px}
 .lamp{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);text-align:center;font-size:13px;color:var(--muted);transition:.1s}
@@ -96,10 +97,10 @@ input[type=text]:focus,select:focus,textarea:focus{border-color:var(--accent)}
 #stage.cursor{cursor:default}
 canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #exitBtn{position:absolute;bottom:18px;right:18px;z-index:5;display:flex;align-items:center;gap:8px;
-  padding:12px 18px 12px 14px;min-height:52px;border-radius:999px;border:1px solid rgba(255,255,255,.28);
-  background:rgba(10,12,28,.55);color:rgba(255,255,255,.85);font-size:15px;cursor:pointer;backdrop-filter:blur(6px);touch-action:manipulation}
+  padding:12px 20px 12px 16px;min-height:56px;border-radius:999px;border:0;
+  background:#fff;color:#05060f;font-size:17px;font-weight:650;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 #exitBtn svg{width:22px;height:22px}
-#exitBtn:active{background:rgba(255,255,255,.2)}
+#exitBtn:active{background:#dfe6ff}
 
 /* ---------- Overlays ---------- */
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,4,12,.72);backdrop-filter:blur(10px);z-index:10;overflow:auto;padding:20px}
@@ -149,7 +150,6 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
     </div>
     <div class="card">
      <h2 data-t="session"></h2>
-     <div class="row"><label data-t="child"></label><input type="text" id="child" maxlength="12" style="width:170px"></div>
      <div class="row"><label data-t="length"></label><div class="seg" id="segLen"></div></div>
      <div class="row" style="align-items:flex-start"><label data-t="between"></label>
       <div class="seg" id="segBetween"></div></div>
@@ -173,12 +173,17 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
      <div class="switchtest"><div class="lamp" id="lamp1" data-t="sw1"></div><div class="lamp" id="lamp2" data-t="sw2"></div></div>
     </div>
     <div class="card">
-     <h2 data-t="presets"></h2>
+     <h2 data-t="children"></h2>
      <div class="presetrow">
-      <select id="presetSel" style="flex:1;min-width:140px"></select>
-      <button class="btn" id="btnLoad" data-t="load"></button>
-      <button class="btn" id="btnSave" data-t="save"></button>
+      <select id="childSel" style="flex:1;min-width:160px;min-height:44px"></select>
+      <button class="btn" id="btnDelChild" data-t="remove"></button>
      </div>
+     <div class="presetrow" style="margin-top:10px">
+      <input type="text" id="newFirst" maxlength="20" style="flex:1;min-width:120px;min-height:44px">
+      <input type="text" id="newInit" maxlength="1" style="width:64px;min-height:44px;text-align:center">
+      <button class="btn" id="btnAddChild" data-t="addChild"></button>
+     </div>
+     <div class="note" data-t="childNote"></div>
      <div class="note" data-t="privacy"></div>
      <h2 style="margin-top:18px" data-t="recent"></h2>
      <div class="recent" id="recent"></div>
@@ -246,8 +251,8 @@ const STR = {
   a_two:"Two switches",a_two_d:"Switch 1 moves the highlight, switch 2 selects.",
   a_gaze:"Eye gaze (dwell)",a_gaze_d:"Look at a spot; it activates after the dwell time.",
   switchNote:"Switch interfaces send key presses. Switch 1: Space or 1. Switch 2: Enter or 2. Press a switch now to test.",
-  sw1:"Switch 1",sw2:"Switch 2",presets:"Child presets",load:"Load",save:"Save",choosePreset:"Saved presets",
-  privacy:"Presets and session records are stored only in this browser on this device.",
+  sw1:"Switch 1",sw2:"Switch 2",children:"Children",remove:"Remove",confirmRemove:"Confirm remove",addChild:"Add child",firstName:"First name",initial:"Surname initial",noChild:"No child selected",childNote:"Choosing a child loads their last settings. Each session is saved under the selected child.",sessionsFor:"Sessions: {n}",close:"Close",
+  privacy:"Children, settings and session records are stored only in this browser on this device.",
   recent:"Recent sessions",noRecent:"No sessions yet.",start:"Start session",
   exitHint:"During a session, press Exit at the bottom right (or hold the top-left corner for 3 seconds, or press Ctrl+Alt+P) to open the therapist panel: resume, next scene or end session.",
   paused:"Therapist panel",exitBtn:"Exit",volume:"Volume",resume:"Resume",next:"Next scene",end:"End session",
@@ -267,7 +272,7 @@ const STR = {
   a_two:"שני מתגים",a_two_d:"מתג 1 מזיז את ההדגשה, מתג 2 בוחר.",
   a_gaze:"מבט עיניים (השהייה)",a_gaze_d:"מבט על נקודה מפעיל אותה לאחר זמן ההשהייה.",
   switchNote:"ממשקי מתגים שולחים הקשות מקלדת. מתג 1: רווח או 1. מתג 2: Enter או 2. לחצו על מתג לבדיקה.",
-  sw1:"מתג 1",sw2:"מתג 2",presets:"הגדרות שמורות לילד/ה",load:"טעינה",save:"שמירה",choosePreset:"הגדרות שמורות",
+  sw1:"מתג 1",sw2:"מתג 2",children:"ילדים",remove:"הסרה",confirmRemove:"לאשר הסרה",addChild:"הוספת ילד/ה",firstName:"שם פרטי",initial:"אות משפחה",noChild:"לא נבחר/ה ילד/ה",childNote:"בחירת ילד/ה טוענת את ההגדרות האחרונות שלו/ה. כל מפגש נשמר תחת הילד/ה שנבחר/ה.",sessionsFor:"מפגשים: {n}",close:"סגירה",
   privacy:"ההגדרות ורישומי המפגשים נשמרים רק בדפדפן זה במכשיר זה.",
   recent:"מפגשים אחרונים",noRecent:"אין מפגשים עדיין.",start:"התחלת מפגש",
   exitHint:"במהלך המפגש: לחצו על יציאה בפינה הימנית התחתונה (או החזיקו את הפינה השמאלית העליונה 3 שניות, או Ctrl+Alt+P) לפתיחת לוח המטפל/ת: המשך, סצנה הבאה או סיום מפגש.",
@@ -290,7 +295,7 @@ const SCENE_INFO = {
 const SCENE_ORDER = ["tubes","strands","sea","flies","stars","paint","catch","breathe"];
 
 /* ---------------- settings & storage ---------------- */
-const DEFAULTS = {lang:"en",child:"",scenes:["tubes","sea","catch","breathe"],minutes:10,between:"auto",
+const DEFAULTS = {lang:"en",child:"",childId:"",scenes:["tubes","sea","catch","breathe"],minutes:10,between:"auto",
   intensity:1,sound:2,music:true,promptSec:15,access:"touch",dwellMs:1200,scanMs:2500,volume:80};
 const LS = {
  get(k,d){try{const v=localStorage.getItem("ss_"+k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -1036,6 +1041,7 @@ function loop(now){
    THERAPIST UI
    ===================================================================== */
 const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const UI = {
  previews:[],
  build(){
@@ -1066,10 +1072,13 @@ const UI = {
   $("rDwell").oninput=e=>{settings.dwellMs=+e.target.value; this.save(); this.refresh();};
   $("rScan").oninput=e=>{settings.scanMs=+e.target.value; this.save(); this.refresh();};
   $("rVol").oninput=e=>{settings.volume=+e.target.value; this.save(); Audio.applyLevel(.2);};
-  $("child").value=settings.child; $("child").oninput=e=>{settings.child=e.target.value.trim(); this.save();};
+  $("newFirst").placeholder=T("firstName"); $("newInit").placeholder=T("initial").slice(0,1)==="S"?"K":"כ"; $("newInit").title=T("initial");
+  $("childSel").onchange=e=>this.selectChild(e.target.value);
+  $("btnAddChild").onclick=()=>this.addChild();
+  $("newInit").onkeydown=e=>{ if(e.key==="Enter") this.addChild(); };
+  $("btnDelChild").onclick=()=>this.removeChild();
+  $("notes").oninput=()=>this.saveNotes();
   $("btnStart").onclick=()=>this.startSession();
-  $("btnSave").onclick=()=>{ const name=settings.child||("Preset "+(Object.keys(LS.get("presets",{})).length+1)); const p=LS.get("presets",{}); const c=Object.assign({},settings); delete c.lang; p[name]=c; LS.set("presets",p); this.presets(name); };
-  $("btnLoad").onclick=()=>{ const p=LS.get("presets",{})[$("presetSel").value]; if(p){ settings=Object.assign({},settings,p); this.save(); this.build(); } };
   const eb=$("exitBtn");
   eb.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); this.showPause(); };
   eb.onkeydown=e=>e.preventDefault();  // switch keys must not trigger the button
@@ -1079,7 +1088,7 @@ const UI = {
   $("sNew").onclick=()=>{ $("summary").classList.add("hidden"); $("setup").classList.remove("hidden"); this.recent(); this.startPreviews(); };
   $("sPrint").onclick=()=>window.print();
   $("sCsv").onclick=()=>this.csv();
-  this.presets(); this.recent(); this.refresh(); this.startPreviews();
+  this.children(); this.recent(); this.refresh(); this.startPreviews();
  },
  seg(id,opts,key,after){ const el=$(id); el.innerHTML=""; opts.forEach(([v,l])=>{ const b=document.createElement("button"); b.textContent=l; b.dataset.v=v;
    b.onclick=()=>{ settings[key]=typeof settings[key]==="number"?+v:v; this.save(); this.refresh(); if(after) after(); }; el.appendChild(b); }); },
@@ -1098,8 +1107,46 @@ const UI = {
   $("btnStart").disabled=settings.scenes.length===0; $("btnStart").title=settings.scenes.length?"":T("needScene");
  },
  save(){ LS.set("last",settings); },
- presets(sel){ const p=LS.get("presets",{}); const s=$("presetSel"); s.innerHTML=`<option value="">${T("choosePreset")}</option>`+Object.keys(p).map(k=>`<option ${k===sel?"selected":""}>${k.replace(/</g,"&lt;")}</option>`).join(""); },
- recent(){ const h=LS.get("history",[]); $("recent").innerHTML=h.length? h.slice(-6).reverse().map(r=>`${new Date(r.at).toLocaleString(settings.lang==="he"?"he-IL":"en-GB",{dateStyle:"short",timeStyle:"short"})} &middot; ${(r.child||"-").replace(/</g,"&lt;")} &middot; ${Math.round(r.min)} ${T("min")} &middot; ${r.actions} ${T("actions").toLowerCase()}`).join("<br>") : T("noRecent"); },
+ /* ---- children (first name + surname initial), stored on this device only ---- */
+ kids(){ return LS.get("children",[]); },
+ kidName(id){ const k=this.kids().find(k=>k.id===id); return k?k.name:""; },
+ children(){
+  const ks=this.kids().slice().sort((a,b)=>a.name.localeCompare(b.name,settings.lang==="he"?"he":"en"));
+  if(settings.childId && !ks.some(k=>k.id===settings.childId)) settings.childId="";
+  $("childSel").innerHTML=`<option value="">${esc(T("noChild"))}</option>`+ks.map(k=>`<option value="${k.id}" ${k.id===settings.childId?"selected":""}>${esc(k.name)}</option>`).join("");
+  $("btnDelChild").disabled=!settings.childId;
+ },
+ selectChild(id){
+  const k=this.kids().find(k=>k.id===id);
+  if(k && k.settings){ const keep={lang:settings.lang}; settings=Object.assign({},DEFAULTS,k.settings,keep); }
+  settings.childId=id||""; settings.child=k?k.name:""; this.save(); this.build();
+ },
+ addChild(){
+  const f=$("newFirst").value.trim(), i=$("newInit").value.trim().slice(0,1);
+  if(!f){ $("newFirst").focus(); return; }
+  const name=f.charAt(0).toLocaleUpperCase()+f.slice(1)+(i?" "+i.toLocaleUpperCase()+".":"");
+  const ks=this.kids(); let k=ks.find(k=>k.name===name);
+  if(!k){ k={id:"c"+Date.now().toString(36),name,settings:null}; ks.push(k); LS.set("children",ks); }
+  $("newFirst").value=""; $("newInit").value=""; this.selectChild(k.id);
+ },
+ removeChild(){
+  const b=$("btnDelChild"); if(!settings.childId) return;
+  if(!b.dataset.armed){ b.dataset.armed="1"; b.textContent=T("confirmRemove"); clearTimeout(this._rm); this._rm=setTimeout(()=>{ delete b.dataset.armed; b.textContent=T("remove"); },4000); return; }
+  delete b.dataset.armed; const id=settings.childId;
+  LS.set("children",this.kids().filter(k=>k.id!==id)); LS.set("history",LS.get("history",[]).filter(h=>h.childId!==id));
+  settings.childId=""; settings.child=""; this.save(); this.build();
+ },
+ storeChildSettings(){
+  if(!settings.childId) return; const ks=this.kids(); const k=ks.find(k=>k.id===settings.childId); if(!k) return;
+  const c=Object.assign({},settings); delete c.lang; delete c.childId; delete c.child; k.settings=c; LS.set("children",ks);
+ },
+ recent(){
+  const all=LS.get("history",[]); const id=settings.childId;
+  const h=(id? all.filter(r=>r.childId===id) : all).map((r,i)=>r).slice(-8).reverse();
+  const title=$("recent").previousElementSibling; if(title) title.textContent=id? T("sessionsFor").replace("{n}",this.kidName(id)) : T("recent");
+  $("recent").innerHTML=h.length? h.map(r=>`<a href="#" data-sid="${esc(r.id||r.at)}" style="color:inherit">${new Date(r.at).toLocaleString(settings.lang==="he"?"he-IL":"en-GB",{dateStyle:"short",timeStyle:"short"})}</a> &middot; ${esc(r.child||"-")} &middot; ${Math.round(r.min)} ${T("min")} &middot; ${r.actions} ${T("actions").toLowerCase()}`).join("<br>") : T("noRecent");
+  $("recent").querySelectorAll("a").forEach(a=>a.onclick=e=>{ e.preventDefault(); const r=LS.get("history",[]).find(x=>(x.id||x.at)===a.dataset.sid); if(r){ this.stopPreviews(); $("setup").classList.add("hidden"); this.showEntry(r,true); } });
+ },
 
  /* live animated thumbnails of each scene in the setup grid */
  startPreviews(){
@@ -1132,6 +1179,7 @@ const UI = {
 
  async startSession(){
   if(!settings.scenes.length) return;
+  this.storeChildSettings();
   this.stopPreviews(); $("setup").classList.add("hidden"); $("stage").classList.remove("hidden");
   try{ if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({navigationUI:"hide"}); }catch(e){}
   try{ if(screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); }catch(e){}
@@ -1152,30 +1200,39 @@ const UI = {
   this.refresh(); $("pause").classList.remove("hidden");
  },
  hidePause(){ $("pause").classList.add("hidden"); $("stage").classList.remove("cursor"); Session.paused=false; Session.lastAction=Session.clock(); },
- summary(log,at,elapsed){
-  const rows=log.filter(r=>r.dur>1);
+ table(rows){
   const fmt=s=>{s=Math.round(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
   const tot=rows.reduce((a,r)=>({dur:a.dur+r.dur,actions:a.actions+r.actions,prompts:a.prompts+r.prompts,resp:a.resp+r.resp,hits:a.hits+r.hits}),{dur:0,actions:0,prompts:0,resp:0,hits:0});
   const anyHits=rows.some(r=>r.id==="catch");
   let h=`<tr><th>${T("scene")}</th><th class="n">${T("time")}</th><th class="n">${T("actions")}</th><th class="n">${T("apm")}</th><th class="n">${T("first")}</th><th class="n">${T("promptsCol")}</th><th class="n">${T("resp")}</th>${anyHits?`<th class="n">${T("catches")}</th>`:""}</tr>`;
   rows.forEach(r=>{ h+=`<tr><td>${sceneName(r.id)}</td><td class="n">${fmt(r.dur)}</td><td class="n">${r.actions}</td><td class="n">${(r.actions/Math.max(r.dur/60,.1)).toFixed(1)}</td><td class="n">${r.first==null?"-":r.first.toFixed(1)+" "+T("sec")}</td><td class="n">${r.prompts}</td><td class="n">${r.resp}</td>${anyHits?`<td class="n">${r.id==="catch"?r.hits:"-"}</td>`:""}</tr>`; });
   h+=`<tr class="tot"><td>${T("total")}</td><td class="n">${fmt(tot.dur)}</td><td class="n">${tot.actions}</td><td class="n">${(tot.actions/Math.max(tot.dur/60,.1)).toFixed(1)}</td><td class="n"></td><td class="n">${tot.prompts}</td><td class="n">${tot.resp}</td>${anyHits?`<td class="n">${tot.hits}</td>`:""}</tr>`;
-  $("sumTable").innerHTML=h;
-  const accessName=T({touch:"a_touch",ce:"a_ce",scan:"a_scan",two:"a_two",gaze:"a_gaze"}[settings.access]);
-  $("sumMeta").textContent=`${settings.child||"-"} · ${at.toLocaleString(settings.lang==="he"?"he-IL":"en-GB",{dateStyle:"medium",timeStyle:"short"})} · ${accessName} · ${T(["calm","balanced","vivid"][settings.intensity])}`;
-  $("notes").value="";
-  this._last={rows,at,child:settings.child,access:settings.access,intensity:settings.intensity};
-  const hist=LS.get("history",[]); hist.push({at:at.toISOString(),child:settings.child,min:tot.dur/60,actions:tot.actions,rows}); LS.set("history",hist.slice(-50));
-  $("summary").classList.remove("hidden");
+  return {h,tot};
  },
+ summary(log,at,elapsed){
+  const rows=log.filter(r=>r.dur>1);
+  const {tot}=this.table(rows);
+  const entry={id:"s"+Date.now().toString(36),at:at.toISOString(),childId:settings.childId||"",child:settings.child||"",access:settings.access,intensity:settings.intensity,min:tot.dur/60,actions:tot.actions,rows,notes:""};
+  const hist=LS.get("history",[]); hist.push(entry); LS.set("history",hist.slice(-300));
+  this.showEntry(entry,false);
+ },
+ showEntry(e,past){
+  const {h}=this.table(e.rows); $("sumTable").innerHTML=h;
+  const accessName=T({touch:"a_touch",ce:"a_ce",scan:"a_scan",two:"a_two",gaze:"a_gaze"}[e.access]||"a_touch");
+  $("sumMeta").textContent=`${e.child||"-"} · ${new Date(e.at).toLocaleString(settings.lang==="he"?"he-IL":"en-GB",{dateStyle:"medium",timeStyle:"short"})} · ${accessName} · ${T(["calm","balanced","vivid"][e.intensity==null?1:e.intensity])}`;
+  $("notes").value=e.notes||""; $("sNew").textContent=T(past?"close":"newSession");
+  this._last=e; $("summary").classList.remove("hidden");
+ },
+ saveNotes(){ const L=this._last; if(!L) return; L.notes=$("notes").value; const hist=LS.get("history",[]); const r=hist.find(x=>(x.id||x.at)===(L.id||L.at)); if(r){ r.notes=L.notes; LS.set("history",hist); } },
  csv(){
   const L=this._last; if(!L) return;
   const head=["date","child","access","intensity","scene","seconds","actions","actions_per_min","first_response_s","prompts","responded_to_prompt","catches","notes"];
   const lines=[head.join(",")];
-  L.rows.forEach(r=>lines.push([L.at.toISOString(),L.child,L.access,["calm","balanced","vivid"][L.intensity],SCENE_INFO[r.id].en,Math.round(r.dur),r.actions,(r.actions/Math.max(r.dur/60,.1)).toFixed(1),r.first==null?"":r.first.toFixed(1),r.prompts,r.resp,r.id==="catch"?r.hits:"",JSON.stringify($("notes").value||"")].map(v=>/[,"\n]/.test(String(v))&&!String(v).startsWith('"')?JSON.stringify(String(v)):v).join(",")));
+  const at=new Date(L.at);
+  L.rows.forEach(r=>lines.push([at.toISOString(),L.child,L.access,["calm","balanced","vivid"][L.intensity==null?1:L.intensity],SCENE_INFO[r.id].en,Math.round(r.dur),r.actions,(r.actions/Math.max(r.dur/60,.1)).toFixed(1),r.first==null?"":r.first.toFixed(1),r.prompts,r.resp,r.id==="catch"?r.hits:"",JSON.stringify($("notes").value||"")].map(v=>/[,"\n]/.test(String(v))&&!String(v).startsWith('"')?JSON.stringify(String(v)):v).join(",")));
   try{navigator.clipboard&&navigator.clipboard.writeText(lines.join("\n"));}catch(e){}
   const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}); const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob); a.download=`sensory-session-${(L.child||"child").replace(/[^\w\u0590-\u05FF-]/g,"")}-${L.at.toISOString().slice(0,10)}.csv`; a.click();
+  a.href=URL.createObjectURL(blob); a.download=`sensory-session-${(L.child||"child").replace(/[^\w\u0590-\u05FF-]/g,"")}-${at.toISOString().slice(0,10)}.csv`; a.click();
  }
 };
 
@@ -1188,7 +1245,7 @@ window.addEventListener("resize",()=>{ if(Session.running) resize(); });
 /* boot */
 applyIntensity(); resize(); Input.init(); UI.build(); requestAnimationFrame(loop);
 /* installable app: offline worker when served over https */
-try{ if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
+try{ if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{}); }catch(e){}
 window.__SS={Session,settings:()=>settings,Input,Perf,q:()=>[Q,DPR_CAP]};
 </script>
 </body>
