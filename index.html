@@ -167,6 +167,10 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
      <div class="opts" id="accessOpts"></div>
      <div class="row" id="rowDwell"><label data-t="dwell"></label>
       <div style="display:flex;align-items:center;gap:10px"><input type="range" id="rDwell" min="500" max="3000" step="100"><span class="val" id="vDwell"></span></div></div>
+     <div id="gazePad" class="hidden" style="position:relative;height:150px;border:1px dashed var(--line);border-radius:14px;margin:6px 0 12px;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:10px;overflow:hidden">
+      <span id="gazePadTxt" data-t="gazeTest"></span>
+      <div id="gazeRing" style="position:absolute;width:64px;height:64px;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)"></div>
+     </div>
      <div class="row" id="rowScan"><label data-t="scan"></label>
       <div style="display:flex;align-items:center;gap:10px"><input type="range" id="rScan" min="1000" max="5000" step="250"><span class="val" id="vScan"></span></div></div>
      <div class="note" data-t="switchNote"></div>
@@ -249,7 +253,7 @@ const STR = {
   a_ce:"Switch: cause and effect",a_ce_d:"Every switch press makes something happen.",
   a_scan:"Switch: automatic scanning",a_scan_d:"A highlight moves between targets; a press selects.",
   a_two:"Two switches",a_two_d:"Switch 1 moves the highlight, switch 2 selects.",
-  a_gaze:"Eye gaze (dwell)",a_gaze_d:"Look at a spot; it activates after the dwell time.",
+  a_gaze:"Eye gaze (dwell)",a_gaze_d:"Look at a spot; it activates after the dwell time. Needs an eye tracker that moves the pointer (for example Tobii with mouse emulation on). A mouse works for testing.",gazeTest:"Test here: rest the pointer or gaze in this box",gazeOk:"Activated",
   switchNote:"Switch interfaces send key presses. Switch 1: Space or 1. Switch 2: Enter or 2. Press a switch now to test.",
   sw1:"Switch 1",sw2:"Switch 2",children:"Children",remove:"Remove",confirmRemove:"Confirm remove",addChild:"Add child",firstName:"First name",initial:"Surname initial",noChild:"No child selected",childNote:"Choosing a child loads their last settings. Each session is saved under the selected child.",sessionsFor:"Sessions: {n}",close:"Close",
   privacy:"Children, settings and session records are stored only in this browser on this device.",
@@ -270,7 +274,7 @@ const STR = {
   a_ce:"מתג: סיבה ותוצאה",a_ce_d:"כל לחיצה על המתג מפעילה תגובה.",
   a_scan:"מתג: סריקה אוטומטית",a_scan_d:"הדגשה עוברת בין המטרות; לחיצה בוחרת.",
   a_two:"שני מתגים",a_two_d:"מתג 1 מזיז את ההדגשה, מתג 2 בוחר.",
-  a_gaze:"מבט עיניים (השהייה)",a_gaze_d:"מבט על נקודה מפעיל אותה לאחר זמן ההשהייה.",
+  a_gaze:"מבט עיניים (השהייה)",a_gaze_d:"מבט על נקודה מפעיל אותה לאחר זמן ההשהייה. נדרש עוקב עיניים שמזיז את סמן העכבר (למשל Tobii עם אמולציית עכבר). אפשר לבדוק גם עם עכבר.",gazeTest:"בדיקה: השאירו את הסמן או המבט בתיבה זו",gazeOk:"הופעל",
   switchNote:"ממשקי מתגים שולחים הקשות מקלדת. מתג 1: רווח או 1. מתג 2: Enter או 2. לחצו על מתג לבדיקה.",
   sw1:"מתג 1",sw2:"מתג 2",children:"ילדים",remove:"הסרה",confirmRemove:"לאשר הסרה",addChild:"הוספת ילד/ה",firstName:"שם פרטי",initial:"אות משפחה",noChild:"לא נבחר/ה ילד/ה",childNote:"בחירת ילד/ה טוענת את ההגדרות האחרונות שלו/ה. כל מפגש נשמר תחת הילד/ה שנבחר/ה.",sessionsFor:"מפגשים: {n}",close:"סגירה",
   privacy:"ההגדרות ורישומי המפגשים נשמרים רק בדפדפן זה במכשיר זה.",
@@ -917,8 +921,25 @@ const Session = {
 /* =====================================================================
    INPUT: touch, switches, eye gaze dwell, therapist corner hold
    ===================================================================== */
+/* Dwell detector tolerant of eye-tracker jitter:
+   the raw pointer is smoothed, and the dwell only restarts when the smoothed
+   point leaves a generous radius around the anchor (which drifts with it). */
+class Dwell{
+ constructor(){ this.x=-1; this.y=-1; this.ax=-1; this.ay=-1; this.t0=0; this.active=false; this.lt=0; }
+ radius(){ return Math.max(70, Math.min(window.innerWidth,window.innerHeight)*.1); }
+ move(x,y){
+  const now=performance.now();
+  if(!this.active){ this.x=x; this.y=y; this.ax=x; this.ay=y; this.t0=now; this.active=true; this.lt=now; return; }
+  const k=1-Math.exp(-(now-this.lt)/90); this.lt=now;      // ~90 ms smoothing
+  this.x+=(x-this.x)*k; this.y+=(y-this.y)*k;
+  if(dist(this.x,this.y,this.ax,this.ay)>this.radius()){ this.ax=this.x; this.ay=this.y; this.t0=now; }
+  else { this.ax+=(this.x-this.ax)*.08; this.ay+=(this.y-this.ay)*.08; }
+ }
+ progress(ms){ return this.active? clamp((performance.now()-this.t0)/ms,0,1) : 0; }
+ fired(){ this.t0=performance.now(); }
+}
 const Input = {
- ptr:{}, gaze:{x:-1,y:-1,ax:-1,ay:-1,t0:0,active:false}, hold:{id:null,t0:0}, lastMove:0,
+ ptr:{}, gaze:new Dwell(), hold:{id:null,t0:0}, lastMove:0,
  init(){
   cv.addEventListener("pointerdown",e=>this.down(e),{passive:false});
   cv.addEventListener("pointermove",e=>this.move(e),{passive:false});
@@ -939,10 +960,9 @@ const Input = {
   e.preventDefault(); const [x,y]=this.xy(e); const p=this.ptr[e.pointerId];
   if(p){ const dx=x-p.x, dy=y-p.y; if(Math.abs(dx)+Math.abs(dy)>2){ Session.action(x,y,"drag",{dx,dy,px:p.x,py:p.y}); p.x=x; p.y=y; }
    if(this.hold.id===e.pointerId && !this.inCorner(x,y)) this.hold.id=null; return; }
-  if(settings.access==="gaze"){ const g=this.gaze;
-   if(g.x>=0 && Session.scene && Session.scene.followsGaze){ const dx=x-g.x, dy=y-g.y; if(Math.abs(dx)+Math.abs(dy)>3) Session.action(x,y,"drag",{dx,dy,px:g.x,py:g.y,gaze:true}); }
-   g.x=x; g.y=y; g.active=true; this.lastMove=performance.now();
-   if(dist(x,y,g.ax,g.ay)>55*S){ g.ax=x; g.ay=y; g.t0=performance.now(); } }
+  if(settings.access==="gaze"){ const g=this.gaze; const px=g.x, py=g.y, was=g.active;
+   g.move(x,y); this.lastMove=performance.now();
+   if(was && Session.scene && Session.scene.followsGaze){ const dx=g.x-px, dy=g.y-py; if(Math.abs(dx)+Math.abs(dy)>3) Session.action(g.x,g.y,"drag",{dx,dy,px,py,gaze:true}); } }
  },
  up(e){ delete this.ptr[e.pointerId]; if(this.hold.id===e.pointerId) this.hold.id=null; },
  swOf(e){
@@ -971,8 +991,8 @@ const Input = {
  frame(){
   // eye gaze dwell
   if(Session.running && settings.access==="gaze" && this.gaze.active && !Session.paused){
-   const g=this.gaze, el=performance.now()-g.t0;
-   if(el>=settings.dwellMs){ Session.action(g.ax,g.ay,"tap",{auto:true,gaze:true}); g.t0=performance.now(); }
+   const g=this.gaze;
+   if(g.progress(settings.dwellMs)>=1){ Session.action(g.ax,g.ay,"tap",{auto:true,gaze:true}); g.fired(); }
   }
   // corner hold
   if(this.hold.id!=null && performance.now()-this.hold.t0>3000){ this.hold.id=null; this.ptr={}; UI.showPause(); }
@@ -1002,7 +1022,7 @@ function drawOverlays(t){
  }
  // gaze cursor + dwell ring
  if(settings.access==="gaze" && Input.gaze.active && performance.now()-Input.lastMove<4000){
-  const g=Input.gaze, q=clamp((performance.now()-g.t0)/settings.dwellMs,0,1);
+  const g=Input.gaze, q=g.progress(settings.dwellMs);
   ctx.globalCompositeOperation="lighter"; glow(g.x,g.y,22*S,200,.5); ctx.globalCompositeOperation="source-over";
   ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.lineWidth=6*S; ctx.beginPath(); ctx.arc(g.ax,g.ay,34*S,0,TAU); ctx.stroke();
   ctx.strokeStyle="rgba(140,220,255,.95)"; ctx.beginPath(); ctx.arc(g.ax,g.ay,34*S,-Math.PI/2,-Math.PI/2+TAU*q); ctx.stroke();
@@ -1078,6 +1098,7 @@ const UI = {
   $("newInit").onkeydown=e=>{ if(e.key==="Enter") this.addChild(); };
   $("btnDelChild").onclick=()=>this.removeChild();
   $("notes").oninput=()=>this.saveNotes();
+  this.gazePad();
   $("btnStart").onclick=()=>this.startSession();
   const eb=$("exitBtn");
   eb.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); this.showPause(); };
@@ -1102,11 +1123,22 @@ const UI = {
   $("rDwell").value=settings.dwellMs; $("vDwell").textContent=(settings.dwellMs/1000).toFixed(1)+" "+T("sec");
   $("rScan").value=settings.scanMs; $("vScan").textContent=(settings.scanMs/1000).toFixed(2).replace(/0$/,"")+" "+T("sec");
   $("rowDwell").classList.toggle("hidden",settings.access!=="gaze");
+  $("gazePad").classList.toggle("hidden",settings.access!=="gaze");
   $("rowScan").classList.toggle("hidden",settings.access!=="scan");
   $("rVol").value=settings.volume;
   $("btnStart").disabled=settings.scenes.length===0; $("btnStart").title=settings.scenes.length?"":T("needScene");
  },
  save(){ LS.set("last",settings); },
+ /* gaze test pad on the setup screen: same dwell logic as in the session */
+ gazePad(){
+  const pad=$("gazePad"), ring=$("gazeRing"), d=new Dwell(); let n=0, timer=null;
+  pad.onpointermove=e=>{ const r=pad.getBoundingClientRect(); d.move(e.clientX,e.clientY); ring.style.display="block"; ring.style.left=(d.ax-r.left)+"px"; ring.style.top=(d.ay-r.top)+"px";
+   if(!timer) timer=setInterval(tick,40); };
+  pad.onpointerleave=()=>{ d.active=false; ring.style.display="none"; clearInterval(timer); timer=null; };
+  const tick=()=>{ const q=d.progress(settings.dwellMs);
+   ring.style.background=`conic-gradient(#7cc8ff ${q*360}deg, rgba(255,255,255,.18) 0)`; ring.style.webkitMask=ring.style.mask="radial-gradient(circle, transparent 55%, #000 57%)";
+   if(q>=1){ d.fired(); n++; pad.style.background="rgba(111,227,180,.25)"; $("gazePadTxt").textContent=`${T("gazeOk")} (${n})`; setTimeout(()=>pad.style.background="",300); } };
+ },
  /* ---- children (first name + surname initial), stored on this device only ---- */
  kids(){ return LS.get("children",[]); },
  kidName(id){ const k=this.kids().find(k=>k.id===id); return k?k.name:""; },
