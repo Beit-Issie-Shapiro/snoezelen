@@ -47,6 +47,10 @@ h1{font-size:26px;font-weight:650;letter-spacing:.2px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;backdrop-filter:blur(14px)}
 .card h2{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:14px}
 .card + .card{margin-top:18px}
+.prizes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.prizes .pz{width:64px;text-align:center;font-size:10.5px;color:var(--muted);line-height:1.2}
+.prizes canvas{width:64px;height:64px;border-radius:14px;background:rgba(0,0,0,.25);display:block;margin-bottom:3px}
+#sumPrizes h3{width:100%;margin:6px 0 0;font-size:15px}
 .camrow{display:flex;gap:12px;align-items:flex-start;margin:8px 0}
 .camview{width:150px;height:112px;border-radius:12px;overflow:hidden;background:#000;flex:none;border:2px solid var(--line)}
 .camview.face{border-color:#6fe3b4}
@@ -224,6 +228,7 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
      </div>
      <div class="note" data-t="childNote"></div>
      <div class="note" data-t="privacy"></div>
+     <div id="shelf" class="hidden"><h2 style="margin-top:18px" data-t="prizesH"></h2><div class="note" id="shelfTxt" style="margin:0 0 8px"></div><div class="prizes" id="shelfGrid"></div></div>
      <h2 style="margin-top:18px" data-t="recent"></h2>
      <div class="recent" id="recent"></div>
     </div>
@@ -260,6 +265,7 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
   <h2 data-t="summary"></h2>
   <div class="meta" id="sumMeta"></div>
   <div style="overflow-x:auto"><table id="sumTable"></table></div>
+  <div id="sumPrizes" class="prizes hidden"></div>
   <textarea id="notes"></textarea>
   <div class="sumbtns">
    <button class="btn" id="sReport" data-t="report"></button>
@@ -291,7 +297,7 @@ const STR = {
   a_two:"Two switches",a_two_d:"Switch 1 moves the highlight, switch 2 selects.",
   a_gaze:"Eye gaze (dwell)",a_gaze_d:"Look at a spot; it activates after the dwell time. Works with an eye tracker, or with the device camera (choose the source below).",gazeSrc:"Gaze source",src_tracker:"Eye tracker",src_head:"Camera: head",src_eyes:"Camera: eyes",camNote:"The camera picture is processed only on this device. Nothing is recorded, stored or sent.",camStart:"Start camera",camStop:"Stop camera",camCal:"Calibrate",camCentre:"Re-centre",camGain:"Pointer speed",camOn:"Camera on. Face found.",camNoFace:"Camera on, but no face found. Sit facing the screen in good light.",camOff:"Camera off. It starts by itself when the session starts.",camDenied:"Camera permission was refused. Allow the camera for this site in the browser settings, then try again.",camNo:"No camera was found on this device.",camFail:"The camera could not start. Close other apps that use the camera and try again.",camLoading:"Starting the camera...",camCalOk:"Calibrated for this child.",calLook:"Look at the star",cancel:"Cancel",camHeadTip:"Head: the child moves their head a little to move the pointer. This is the most reliable camera option. Re-centre with the child looking at the middle of the screen.",camEyesTip:"Eyes: follows where the child looks. Calibrate for each child first (9 stars). Works best with the head still, the face well lit and the tablet at eye level.",gazeTest:"Test here: rest the pointer or gaze in this box",gazeOk:"Activated",
   switchNote:"Switch interfaces send key presses. Switch 1: Space or 1. Switch 2: Enter or 2. Press a switch now to test.",
-  games:"Games",gamesHint:"Games give points, stars and celebrations. Easy level always succeeds, so every child can win. Games can be mixed with scenes in one session.",gameLevel:"Game level",easy:"Easy",medium:"Medium",hard:"Hard",gameTag:"GAME",points:"Points",sw1:"Switch 1",sw2:"Switch 2",order:"Session order",orderEmpty:"No scenes selected. Tap scenes above to add them.",up:"Move up",down:"Move down",balloonColour:"Bright Balloon colour",yellow:"Yellow",red:"Red",voiceMic:"Voice Garden uses the microphone",report:"Download report",reportTitle:"Sensory session report",notesH:"Therapist notes",children:"Children",remove:"Remove",confirmRemove:"Confirm remove",addChild:"Add child",firstName:"First name",initial:"Surname initial",noChild:"No child selected",childNote:"Choosing a child loads their last settings. Each session is saved under the selected child.",sessionsFor:"Sessions: {n}",close:"Close",
+  prizesH:"Prize collection",shelfTxt:"{n} stars collected. The next prize comes in {m} stars.",shelfNone:"Play the games to earn stars. Every 10 stars unlocks a prize, kept for this child.",prizesWon:"Prizes won in this session",starsTot:"Stars collected",games:"Games",gamesHint:"Games give points, stars and celebrations. Easy level always succeeds, so every child can win. Games can be mixed with scenes in one session.",gameLevel:"Game level",easy:"Easy",medium:"Medium",hard:"Hard",gameTag:"GAME",points:"Points",sw1:"Switch 1",sw2:"Switch 2",order:"Session order",orderEmpty:"No scenes selected. Tap scenes above to add them.",up:"Move up",down:"Move down",balloonColour:"Bright Balloon colour",yellow:"Yellow",red:"Red",voiceMic:"Voice Garden uses the microphone",report:"Download report",reportTitle:"Sensory session report",notesH:"Therapist notes",children:"Children",remove:"Remove",confirmRemove:"Confirm remove",addChild:"Add child",firstName:"First name",initial:"Surname initial",noChild:"No child selected",childNote:"Choosing a child loads their last settings. Each session is saved under the selected child.",sessionsFor:"Sessions: {n}",close:"Close",
   privacy:"Children, settings and session records are stored only in this browser on this device.",
   recent:"Recent sessions",noRecent:"No sessions yet.",start:"Start session",
   exitHint:"During a session, press Exit at the bottom right (or hold the top-left corner for 3 seconds, or press Ctrl+Alt+P) to open the therapist panel: resume, next scene or end session.",
@@ -312,7 +318,7 @@ const STR = {
   a_two:"שני מתגים",a_two_d:"מתג 1 מזיז את ההדגשה, מתג 2 בוחר.",
   a_gaze:"מבט עיניים (השהייה)",a_gaze_d:"מבט על נקודה מפעיל אותה לאחר זמן ההשהייה. עובד עם עוקב עיניים, או עם המצלמה של המכשיר (בחרו מקור למטה).",gazeSrc:"מקור המבט",src_tracker:"עוקב עיניים",src_head:"מצלמה: ראש",src_eyes:"מצלמה: עיניים",camNote:"תמונת המצלמה מעובדת רק במכשיר הזה. שום דבר לא מוקלט, נשמר או נשלח.",camStart:"הפעלת מצלמה",camStop:"עצירת מצלמה",camCal:"כיול",camCentre:"מרכוז מחדש",camGain:"מהירות הסמן",camOn:"המצלמה פועלת. הפנים זוהו.",camNoFace:"המצלמה פועלת אך לא זוהו פנים. שבו מול המסך באור טוב.",camOff:"המצלמה כבויה. היא תופעל מעצמה בתחילת המפגש.",camDenied:"ההרשאה למצלמה נדחתה. אפשרו מצלמה לאתר זה בהגדרות הדפדפן ונסו שוב.",camNo:"לא נמצאה מצלמה במכשיר.",camFail:"לא ניתן היה להפעיל את המצלמה. סגרו אפליקציות אחרות שמשתמשות במצלמה ונסו שוב.",camLoading:"מפעילים את המצלמה...",camCalOk:"כויל עבור הילד/ה.",calLook:"הסתכלו על הכוכב",cancel:"ביטול",camHeadTip:"ראש: הילד/ה מזיז/ה מעט את הראש כדי להזיז את הסמן. זו האפשרות המצלמתית האמינה ביותר. מרכזו מחדש כשהילד/ה מסתכל/ת על אמצע המסך.",camEyesTip:"עיניים: עוקב אחרי המבט. יש לכייל לכל ילד/ה קודם (9 כוכבים). עובד הכי טוב כשהראש יציב, הפנים מוארות והטאבלט בגובה העיניים.",gazeTest:"בדיקה: השאירו את הסמן או המבט בתיבה זו",gazeOk:"הופעל",
   switchNote:"ממשקי מתגים שולחים הקשות מקלדת. מתג 1: רווח או 1. מתג 2: Enter או 2. לחצו על מתג לבדיקה.",
-  games:"משחקים",gamesHint:"המשחקים נותנים נקודות, כוכבים וחגיגות. ברמה הקלה כל פעולה מצליחה, כך שכל ילד/ה יכול/ה לנצח. אפשר לשלב משחקים וסצנות באותו מפגש.",gameLevel:"רמת משחק",easy:"קלה",medium:"בינונית",hard:"מתקדמת",gameTag:"משחק",points:"נקודות",sw1:"מתג 1",sw2:"מתג 2",order:"סדר המפגש",orderEmpty:"לא נבחרו סצנות. הקישו על סצנות למעלה כדי להוסיף.",up:"הזזה למעלה",down:"הזזה למטה",balloonColour:"צבע הבלון הזוהר",yellow:"צהוב",red:"אדום",voiceMic:"גן הקול משתמש במיקרופון",report:"הורדת דוח",reportTitle:"דוח מפגש חושי",notesH:"הערות המטפל/ת",children:"ילדים",remove:"הסרה",confirmRemove:"לאשר הסרה",addChild:"הוספת ילד/ה",firstName:"שם פרטי",initial:"אות משפחה",noChild:"לא נבחר/ה ילד/ה",childNote:"בחירת ילד/ה טוענת את ההגדרות האחרונות שלו/ה. כל מפגש נשמר תחת הילד/ה שנבחר/ה.",sessionsFor:"מפגשים: {n}",close:"סגירה",
+  prizesH:"אוסף הפרסים",shelfTxt:"נאספו {n} כוכבים. הפרס הבא בעוד {m} כוכבים.",shelfNone:"משחקים במשחקים כדי לצבור כוכבים. כל 10 כוכבים פותחים פרס שנשמר לילד/ה.",prizesWon:"פרסים שנזכו במפגש",starsTot:"כוכבים שנאספו",games:"משחקים",gamesHint:"המשחקים נותנים נקודות, כוכבים וחגיגות. ברמה הקלה כל פעולה מצליחה, כך שכל ילד/ה יכול/ה לנצח. אפשר לשלב משחקים וסצנות באותו מפגש.",gameLevel:"רמת משחק",easy:"קלה",medium:"בינונית",hard:"מתקדמת",gameTag:"משחק",points:"נקודות",sw1:"מתג 1",sw2:"מתג 2",order:"סדר המפגש",orderEmpty:"לא נבחרו סצנות. הקישו על סצנות למעלה כדי להוסיף.",up:"הזזה למעלה",down:"הזזה למטה",balloonColour:"צבע הבלון הזוהר",yellow:"צהוב",red:"אדום",voiceMic:"גן הקול משתמש במיקרופון",report:"הורדת דוח",reportTitle:"דוח מפגש חושי",notesH:"הערות המטפל/ת",children:"ילדים",remove:"הסרה",confirmRemove:"לאשר הסרה",addChild:"הוספת ילד/ה",firstName:"שם פרטי",initial:"אות משפחה",noChild:"לא נבחר/ה ילד/ה",childNote:"בחירת ילד/ה טוענת את ההגדרות האחרונות שלו/ה. כל מפגש נשמר תחת הילד/ה שנבחר/ה.",sessionsFor:"מפגשים: {n}",close:"סגירה",
   privacy:"ההגדרות ורישומי המפגשים נשמרים רק בדפדפן זה במכשיר זה.",
   recent:"מפגשים אחרונים",noRecent:"אין מפגשים עדיין.",start:"התחלת מפגש",
   exitHint:"במהלך המפגש: לחצו על יציאה בפינה הימנית התחתונה (או החזיקו את הפינה השמאלית העליונה 3 שניות, או Ctrl+Alt+P) לפתיחת לוח המטפל/ת: המשך, סצנה הבאה או סיום מפגש.",
@@ -1206,27 +1212,77 @@ Scenes.bowls = () => {
    Level 0 (Easy) is errorless: any action succeeds.
    ===================================================================== */
 const GLV = () => clamp(settings.gameLevel|0,0,2);
+const PRIZE_EVERY = 10;   // stars needed for each prize
+const PRIZES = [
+ {id:"star",en:"Shining Star",he:"כוכב זוהר",h:50},{id:"heart",en:"Warm Heart",he:"לב חם",h:345},{id:"moon",en:"Night Moon",he:"ירח לילה",h:220},
+ {id:"sun",en:"Happy Sun",he:"שמש שמחה",h:40},{id:"flower",en:"Light Flower",he:"פרח אור",h:320},{id:"fish",en:"Glow Fish",he:"דג זוהר",h:190},
+ {id:"butterfly",en:"Butterfly",he:"פרפר",h:280},{id:"rocket",en:"Rocket",he:"חללית",h:10},{id:"crown",en:"Golden Crown",he:"כתר זהב",h:48},
+ {id:"gem",en:"Magic Gem",he:"אבן קסם",h:170},{id:"rainbow",en:"Rainbow",he:"קשת בענן",h:0},{id:"balloon",en:"Party Balloon",he:"בלון חגיגה",h:130}
+];
+const prizeName = p => p[settings.lang==="he"?"he":"en"];
+/* draws one prize, centred at x,y with radius r, on any 2D context */
+function drawPrize(g,id,x,y,r,locked){
+ const P=PRIZES.find(p=>p.id===id)||PRIZES[0], h=P.h;
+ const col=(l,a=1)=>locked?`rgba(255,255,255,${.13*a})`:`hsla(${h},90%,${l}%,${a})`;
+ g.save(); g.translate(x,y); g.lineJoin="round"; g.lineCap="round";
+ if(!locked){ const gl=g.createRadialGradient(0,0,r*.1,0,0,r*1.25); gl.addColorStop(0,`hsla(${h},100%,70%,.45)`); gl.addColorStop(1,`hsla(${h},100%,60%,0)`); g.fillStyle=gl; g.beginPath(); g.arc(0,0,r*1.25,0,TAU); g.fill(); }
+ const st=(R,n=5,k=.45)=>{ g.beginPath(); for(let i=0;i<n*2;i++){ const a=-Math.PI/2+i*Math.PI/n, rr=i%2?R*k:R; g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);} g.closePath(); };
+ g.fillStyle=col(60); g.strokeStyle=locked?"rgba(255,255,255,.25)":"rgba(255,255,255,.9)"; g.lineWidth=Math.max(1.5,r*.06);
+ switch(id){
+  case "star": st(r*.8); g.fill(); g.stroke(); break;
+  case "heart": g.beginPath(); g.moveTo(0,r*.7); g.bezierCurveTo(-r*1.1,-r*.1,-r*.55,-r*.85,0,-r*.35); g.bezierCurveTo(r*.55,-r*.85,r*1.1,-r*.1,0,r*.7); g.fill(); g.stroke(); break;
+  case "moon": g.beginPath(); g.arc(0,0,r*.72,0,TAU); g.arc(r*.32,-r*.18,r*.6,0,TAU,true); g.fill("evenodd"); break;
+  case "sun": for(let i=0;i<10;i++){ const a=i/10*TAU; g.beginPath(); g.moveTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55); g.lineTo(Math.cos(a)*r*.85,Math.sin(a)*r*.85); g.strokeStyle=col(62); g.lineWidth=r*.1; g.stroke(); } g.beginPath(); g.arc(0,0,r*.45,0,TAU); g.fill(); break;
+  case "flower": for(let i=0;i<6;i++){ const a=i/6*TAU; g.beginPath(); g.ellipse(Math.cos(a)*r*.42,Math.sin(a)*r*.42,r*.3,r*.2,a,0,TAU); g.fill(); } g.fillStyle=locked?col(60):"#ffd84a"; g.beginPath(); g.arc(0,0,r*.24,0,TAU); g.fill(); break;
+  case "fish": g.beginPath(); g.ellipse(-r*.1,0,r*.55,r*.36,0,0,TAU); g.fill(); g.beginPath(); g.moveTo(r*.38,0); g.lineTo(r*.82,-r*.32); g.lineTo(r*.82,r*.32); g.closePath(); g.fill(); if(!locked){ g.fillStyle="#102"; g.beginPath(); g.arc(-r*.36,-r*.06,r*.07,0,TAU); g.fill(); } break;
+  case "butterfly": [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ g.beginPath(); g.ellipse(sx*r*.36,sy*r*(sy<0?.28:.24),r*(sy<0?.36:.26),r*(sy<0?.3:.22),sx*sy*.4,0,TAU); g.fill(); }); g.fillStyle=locked?col(60):"#2a1640"; g.fillRect(-r*.05,-r*.45,r*.1,r*.9); break;
+  case "rocket": g.beginPath(); g.moveTo(0,-r*.85); g.quadraticCurveTo(r*.4,-r*.4,r*.28,r*.4); g.lineTo(-r*.28,r*.4); g.quadraticCurveTo(-r*.4,-r*.4,0,-r*.85); g.fill(); g.stroke(); if(!locked){ g.fillStyle="#bfe8ff"; g.beginPath(); g.arc(0,-r*.2,r*.14,0,TAU); g.fill(); g.fillStyle="#ffb020"; g.beginPath(); g.moveTo(-r*.18,r*.45); g.lineTo(0,r*.85); g.lineTo(r*.18,r*.45); g.fill(); } break;
+  case "crown": g.beginPath(); g.moveTo(-r*.7,r*.45); g.lineTo(-r*.7,-r*.3); g.lineTo(-r*.35,r*.05); g.lineTo(0,-r*.55); g.lineTo(r*.35,r*.05); g.lineTo(r*.7,-r*.3); g.lineTo(r*.7,r*.45); g.closePath(); g.fill(); g.stroke(); break;
+  case "gem": g.beginPath(); g.moveTo(-r*.6,-r*.2); g.lineTo(-r*.3,-r*.55); g.lineTo(r*.3,-r*.55); g.lineTo(r*.6,-r*.2); g.lineTo(0,r*.7); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-r*.6,-r*.2); g.lineTo(r*.6,-r*.2); g.moveTo(-r*.15,-r*.55); g.lineTo(0,r*.7); g.lineTo(r*.15,-r*.55); g.stroke(); break;
+  case "rainbow": [0,40,60,130,210,280].forEach((hh,i)=>{ g.beginPath(); g.arc(0,r*.35,r*(.85-i*.11),Math.PI,0); g.strokeStyle=locked?"rgba(255,255,255,.18)":`hsl(${hh},90%,60%)`; g.lineWidth=r*.1; g.stroke(); }); break;
+  case "balloon": g.beginPath(); g.ellipse(0,-r*.15,r*.45,r*.55,0,0,TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(0,r*.4); g.quadraticCurveTo(r*.15,r*.6,0,r*.85); g.strokeStyle=locked?"rgba(255,255,255,.25)":"#fff"; g.lineWidth=r*.04; g.stroke(); break;
+ }
+ g.restore();
+}
 const Games = {
+ cur:null,
+ key(){ return settings.childId||"_"; },
+ wallet(){ const all=LS.get("prizes",{}); return all[this.key()]||{stars:0,got:[]}; },
+ progress(){ const w=this.wallet(); return (w.stars%PRIZE_EVERY)/PRIZE_EVERY; },
+ /* stars add up across sessions for each child; every PRIZE_EVERY stars unlocks the next prize */
+ addStars(n){ if(!Session.running) return null; const all=LS.get("prizes",{}), k=this.key(), w=all[k]||{stars:0,got:[]};
+  w.stars+=n; let won=null; if(Math.floor(w.stars/PRIZE_EVERY)>w.got.length){ won=PRIZES[w.got.length%PRIZES.length].id; w.got.push(won); (Session.prizes=Session.prizes||[]).push(won); }
+  all[k]=w; LS.set("prizes",all); return won; },
  best(id){ const b=LS.get("best",{}); return ((b[settings.childId||"_"]||{})[id])|0; },
  saveBest(id,n){ if(!Session.running) return false; const b=LS.get("best",{}); const k=settings.childId||"_"; b[k]=b[k]||{};
   if(n>(b[k][id]|0)){ b[k][id]=n; LS.set("best",b); return true; } return false; }
 };
 /* shared score, celebration and star display */
+const MEDALS=[{at:5,c:"#d98a4a",l:"#ffc48a"},{at:10,c:"#b8c4d6",l:"#f2f6ff"},{at:20,c:"#e8b10e",l:"#fff1a8"}];
 function GameKit(id, root){
- const sp=new Sparks(), conf=[]; let score=0, shown=0, cel=0, celX=0, celY=0, bestAtStart=Games.best(id), beat=false, crown=0;
+ const sp=new Sparks(), conf=[]; let score=0, shown=0, cel=0, celX=0, celY=0, bestAtStart=Games.best(id), beat=false, crown=0, medals=0, medalT=0, prize=null, queue=[], prog=Games.progress();
  const kit={
   get score(){ return score; },
+  busy(){ return !!prize && prize.t<3.4; },
   add(n,x,y,hue){
    score+=n; sp.burst(x,y,hue,Math.round(26+10*n),420,1.2,12);
-   const rec=Games.saveBest(id,score);
-   if(rec && bestAtStart>0 && !beat){ beat=true; crown=3.2; kit.celebrate(W/2,H*.45); }
-   else if(Math.floor(score/5)>Math.floor((score-n)/5)) kit.celebrate(W/2,H*.45);
+   const rec=Games.saveBest(id,score); let big=false;
+   while(medals<MEDALS.length && score>=MEDALS[medals].at){ medals++; medalT=2.6; big=true; }
+   if(rec && bestAtStart>0 && !beat){ beat=true; crown=3.2; big=true; }
+   const won=Games.addStars(n); if(won) queue.push(won);
+   if(big || Math.floor(score/5)>Math.floor((score-n)/5)) kit.celebrate(W/2,H*.45);
+   if(queue.length && !prize) kit.nextPrize();
   },
+  nextPrize(){ const idp=queue.shift(); if(!idp) return; prize={id:idp,t:0}; Audio.note(Audio.freq(root,0),{gain:.08,dur:1,bright:.2}); },
   celebrate(x,y){ cel=2.4; celX=x; celY=y; sp.burst(x,y,50,90,700,1.8,16);
    for(let i=0;i<46;i++) conf.push({x:rnd(0,W),y:rnd(-H*.3,0),vy:rnd(120,260)*S,vx:rnd(-40,40)*S,r:rnd(8,16)*S,h:pick([50,200,320,140,20]),a:rnd(0,TAU),va:rnd(-3,3),l:3});
    kit.fanfare(1); },
   fanfare(k){ [0,2,4,7,9].forEach((q,i)=>Audio.note(Audio.freq(root,q+5),{gain:.09*k,dur:1.8,delay:i*.11,bright:.35})); Audio.note(Audio.freq(root,12),{gain:.07*k,dur:2.6,delay:.6,bright:.3}); },
-  update(dt){ sp.update(dt,2.2,60); cel=Math.max(0,cel-dt); crown=Math.max(0,crown-dt); shown+=(score-shown)*Math.min(1,dt*8);
+  update(dt){ sp.update(dt,2.2,60); cel=Math.max(0,cel-dt); crown=Math.max(0,crown-dt); medalT=Math.max(0,medalT-dt); shown+=(score-shown)*Math.min(1,dt*8);
+   prog+=((Session.running?Games.progress():0)-prog)*Math.min(1,dt*5);
+   if(prize){ const t0=prize.t; prize.t+=dt;
+    if(t0<1.1 && prize.t>=1.1){ sp.burst(W/2,H*.52,PRIZES.find(p=>p.id===prize.id).h,120,800,2,18); [0,4,7,12,16].forEach((q,i)=>Audio.note(Audio.freq(root,q+5),{gain:.1,dur:2.4,delay:i*.12,bright:.4})); for(let i=0;i<40;i++) conf.push({x:rnd(0,W),y:rnd(-H*.3,0),vy:rnd(120,260)*S,vx:rnd(-40,40)*S,r:rnd(8,16)*S,h:pick([50,200,320,140,20]),a:rnd(0,TAU),va:rnd(-3,3),l:3}); }
+    if(prize.t>4.2){ prize=null; if(queue.length) kit.nextPrize(); } }
    for(const c of conf){ c.y+=c.vy*dt; c.x+=c.vx*dt; c.a+=c.va*dt; c.l-=dt; } for(let i=conf.length-1;i>=0;i--) if(conf[i].l<=0||conf[i].y>H+30) conf.splice(i,1); },
   star(x,y,r,fill){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*.45:r; ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);} ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); },
   draw(){
@@ -1241,11 +1297,34 @@ function GameKit(id, root){
    ctx.fillStyle="rgba(0,0,0,.45)"; ctx.beginPath(); ctx.roundRect(cx-r*2.3,cy-r*1.15,r*4.6,r*2.3,r*1.15); ctx.fill();
    kit.star(cx-r*1.05,cy,r*.85*pul,"#ffd84a");
    ctx.fillStyle="#fff"; ctx.font=`700 ${Math.round(r*1.3)}px system-ui,sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(String(n),cx+r*.9,cy+r*.06);
+   // prize progress: a bar that fills toward the next gift
+   const bw=r*4.2, by=cy+r*1.45; ctx.fillStyle="rgba(0,0,0,.45)"; ctx.beginPath(); ctx.roundRect(cx-bw/2,by,bw,r*.42,r*.21); ctx.fill();
+   ctx.fillStyle="#7cf0b8"; ctx.beginPath(); ctx.roundRect(cx-bw/2+3,by+3,Math.max(0,(bw-6)*clamp(prog,0,1)),r*.42-6,r*.18); ctx.fill();
+   kit.gift(cx+bw/2+r*.55,by+r*.2,r*.42,0);
+   // medals won in this game: bronze, silver, gold
+   for(let i=0;i<medals;i++){ const M=MEDALS[i], mx=cx+r*2.75+i*r*1.05, my=cy, pop=(i===medals-1&&medalT>0)?1+.5*Math.sin(Math.min(1,(2.6-medalT)*2)*Math.PI):1;
+    ctx.fillStyle="#c33"; ctx.beginPath(); ctx.moveTo(mx-r*.25,my-r*.95); ctx.lineTo(mx+r*.25,my-r*.95); ctx.lineTo(mx+r*.12,my-r*.3); ctx.lineTo(mx-r*.12,my-r*.3); ctx.fill();
+    const g=ctx.createRadialGradient(mx-r*.12,my-r*.12,r*.05,mx,my,r*.42*pop); g.addColorStop(0,M.l); g.addColorStop(1,M.c); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(mx,my,r*.42*pop,0,TAU); ctx.fill();
+    kit.star(mx,my,r*.2*pop,"rgba(255,255,255,.85)"); }
+   // prize moment: a gift drops in, opens and shows the new prize, which then flies to the bar
+   if(prize){ const t=prize.t, gx=W/2, gy=H*.52, R=Math.min(W,H)*.17;
+    ctx.fillStyle=`rgba(0,0,10,${Math.min(.55,t*1.5)*(t>3.6?Math.max(0,1-(t-3.6)/.6):1)})`; ctx.fillRect(0,0,W,H);
+    if(t<1.3){ const drop=Math.min(1,t/.5), y=gy-(1-ease(drop))*H*.6, wob=t>.5?Math.sin(t*30)*.08*(1.1-t):0; kit.gift(gx,y,R,Math.min(1,Math.max(0,(t-1)/.3)),wob); }
+    else { const k=t<3.6?Math.min(1,(t-1.1)/.5):1-ease(Math.min(1,(t-3.6)/.6)), fx=t<3.6?gx:gx+(cx+bw/2+r*.55-gx)*ease(Math.min(1,(t-3.6)/.6)), fy=t<3.6?gy:gy+(by-gy)*ease(Math.min(1,(t-3.6)/.6));
+     if(t<3.6){ ctx.save(); ctx.translate(gx,gy); ctx.rotate(t*.6); ctx.globalCompositeOperation="lighter"; for(let i=0;i<12;i++){ ctx.rotate(TAU/12); ctx.fillStyle=`hsla(50,100%,70%,${.12*k})`; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(R*2.6,-R*.25); ctx.lineTo(R*2.6,R*.25); ctx.fill(); } ctx.restore(); ctx.globalCompositeOperation="source-over"; }
+     drawPrize(ctx,prize.id,fx,fy,R*(.3+.9*k)*(1+.05*Math.sin(t*5)),false); } }
    if(crown>0){ const a=Math.min(1,crown), y=cy+r*2.1+Math.sin(crown*6)*4; ctx.globalAlpha=a; ctx.fillStyle="#ffd84a";
     ctx.beginPath(); ctx.moveTo(cx-r,y+r*.5); ctx.lineTo(cx-r,y-r*.3); ctx.lineTo(cx-r*.5,y+r*.1); ctx.lineTo(cx,y-r*.6); ctx.lineTo(cx+r*.5,y+r*.1); ctx.lineTo(cx+r,y-r*.3); ctx.lineTo(cx+r,y+r*.5); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; }
   },
-  burst(x,y,h,n,s){ sp.burst(x,y,h,n,s,1,10); }
+  burst(x,y,h,n,s){ sp.burst(x,y,h,n,s,1,10); },
+  gift(x,y,R,open,wob=0){ ctx.save(); ctx.translate(x,y); ctx.rotate(wob);
+   ctx.fillStyle="#e2425c"; ctx.beginPath(); ctx.roundRect(-R*.8,-R*.35,R*1.6,R*1.1,R*.12); ctx.fill();
+   ctx.fillStyle="#ffd84a"; ctx.fillRect(-R*.13,-R*.35,R*.26,R*1.1);
+   ctx.save(); ctx.translate(-R*.9,-R*.35); ctx.rotate(-open*1.2); ctx.fillStyle="#ff5f78"; ctx.beginPath(); ctx.roundRect(0,-R*.32,R*1.8,R*.34,R*.1); ctx.fill(); ctx.fillStyle="#ffd84a"; ctx.fillRect(R*.77,-R*.32,R*.26,R*.34);
+   ctx.strokeStyle="#ffd84a"; ctx.lineWidth=R*.1; ctx.beginPath(); ctx.ellipse(R*.65,-R*.52,R*.25,R*.16,-.4,0,TAU); ctx.ellipse(R*1.15,-R*.52,R*.25,R*.16,.4,0,TAU); ctx.stroke(); ctx.restore();
+   ctx.restore(); }
  };
+ Games.cur=kit;
  return kit;
 }
 
@@ -1490,7 +1569,7 @@ const Session = {
 
  start(){
   applyIntensity(); Audio.init(); Audio.level=1; Audio.applyLevel(1.5);
-  this.plan=settings.scenes.slice(); this.played=[]; this.log=[]; this.segIdx=0;
+  this.plan=settings.scenes.slice(); this.played=[]; this.log=[]; this.segIdx=0; this.prizes=[];
   this.total=settings.minutes*60; this.segLen=this.total/this.plan.length; this.elapsed=0;
   this.running=true; this.paused=false; this.windDown=false; this.startedAt=new Date();
   this.fade=0; this.fadeTarget=1;
@@ -1551,6 +1630,7 @@ const Session = {
  },
  action(x,y,kind,info={}){
   if(!this.running||this.paused||!this.scene||this.fade<.3&&!this.scene.choice) return;
+  if(isGame(this.scene.id) && Games.cur && Games.cur.busy()) return;
   const r=this.scene.act(x,y,kind,info);
   if(!r) return;
   if(kind==="tap" && !this.scene.noRipple) Ripples.add(x,y,this.scene.choice?200:(SCENE_INFO[this.scene.id]||{hue:200}).hue);
@@ -1897,7 +1977,7 @@ const UI = {
   $("pResume").onclick=()=>this.hidePause();
   $("pNext").onclick=()=>{ this.hidePause(); if(Session.scene&&!Session.scene.choice&&Session.segIdx<Session.plan.length-1) Session.nextSegment(); };
   $("pEnd").onclick=()=>Session.endNow();
-  $("sNew").onclick=()=>{ $("summary").classList.add("hidden"); $("setup").classList.remove("hidden"); this.recent(); this.startPreviews(); };
+  $("sNew").onclick=()=>{ $("summary").classList.add("hidden"); $("setup").classList.remove("hidden"); this.recent(); this.shelf(); this.startPreviews(); };
   $("sPrint").onclick=()=>{ const L=this._last, t0=document.title; if(L) document.title=`${T("reportTitle")} - ${L.child||"-"} - ${new Date(L.at).toISOString().slice(0,10)}`; window.print(); setTimeout(()=>document.title=t0,1000); };
   $("sCsv").onclick=()=>this.csv();
   this.children(); this.recent(); this.refresh(); this.startPreviews();
@@ -1960,7 +2040,7 @@ td.n,th.n{text-align:end}tr.tot td{font-weight:700;border-bottom:0}.notes{white-
 footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</style></head><body>
 <h1>${esc(T("reportTitle"))}</h1><div class="child" dir="auto">${esc(name)}</div>
 <div class="meta">${esc(date)} · ${esc(accessName)} · ${esc(T(["calm","balanced","vivid"][L.intensity==null?1:L.intensity]))} · ${Math.round(L.min*10)/10} ${esc(T("min"))}</div>
-<table>${h}</table><h2>${esc(T("notesH"))}</h2><div class="notes" dir="auto">${esc(($("notes")&&$("notes").value)||L.notes||"")}</div>
+<table>${h}</table>${(L.prizes&&L.prizes.length)?`<h2>${esc(T("prizesWon"))}</h2><p>${L.prizes.map(id=>esc(prizeName(PRIZES.find(p=>p.id===id)||PRIZES[0]))).join(", ")}</p>`:""}<h2>${esc(T("notesH"))}</h2><div class="notes" dir="auto">${esc(($("notes")&&$("notes").value)||L.notes||"")}</div>
 <footer>Sensory Studio · Beit Issie Shapiro</footer></body></html>`;
   const fname=`${(he?"דוח-מפגש":"Session-report")}_${name.replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")||"child"}_${at.toISOString().slice(0,10)}.html`;
   try{ const blob=new Blob([doc],{type:"text/html"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(e){}
@@ -1974,6 +2054,14 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
   $("camStart").textContent=T(Cam.on?"camStop":"camStart");
   $("camStatus").textContent= Cam.starting? T("camLoading") : Cam.on? T(Cam.face?"camOn":"camNoFace") : Cam.err? T({denied:"camDenied",nocam:"camNo",failed:"camFail"}[Cam.err]) : T("camOff");
   $("camTip").textContent=T(Cam.src()==="eyes"?"camEyesTip":"camHeadTip");
+ },
+ prizeCanvas(id,locked){ const c=document.createElement("canvas"); c.width=c.height=128; const g=c.getContext("2d"); drawPrize(g,id,64,64,50,locked); return c; },
+ shelf(){
+  const box=$("shelf"); if(!box) return; box.classList.toggle("hidden",!settings.childId); if(!settings.childId) return;
+  const w=Games.wallet(); $("shelfTxt").textContent= w.stars? T("shelfTxt").replace("{n}",w.stars).replace("{m}",PRIZE_EVERY-(w.stars%PRIZE_EVERY)) : T("shelfNone");
+  const grid=$("shelfGrid"); grid.innerHTML="";
+  PRIZES.forEach((p,i)=>{ const got=w.got.includes(p.id), n=w.got.filter(x=>x===p.id).length; const d=document.createElement("div"); d.className="pz";
+   d.appendChild(this.prizeCanvas(p.id,!got)); d.insertAdjacentText("beforeend",got?prizeName(p)+(n>1?" x"+n:""):""); grid.appendChild(d); });
  },
  padGaze(x,y){ if(this._padMove) this._padMove(x,y); },
  gazePad(){
@@ -1994,6 +2082,7 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
   if(settings.childId && !ks.some(k=>k.id===settings.childId)) settings.childId="";
   $("childSel").innerHTML=`<option value="">${esc(T("noChild"))}</option>`+ks.map(k=>`<option value="${k.id}" ${k.id===settings.childId?"selected":""}>${esc(bi(k.name))}</option>`).join("");
   $("btnDelChild").disabled=!settings.childId;
+  this.shelf();
  },
  selectChild(id){
   const k=this.kids().find(k=>k.id===id);
@@ -2092,7 +2181,7 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
  summary(log,at,elapsed){
   const rows=log.filter(r=>r.dur>1);
   const {tot}=this.table(rows);
-  const entry={id:"s"+Date.now().toString(36),at:at.toISOString(),childId:settings.childId||"",child:settings.child||"",access:settings.access,intensity:settings.intensity,min:tot.dur/60,actions:tot.actions,rows,notes:""};
+  const entry={id:"s"+Date.now().toString(36),at:at.toISOString(),childId:settings.childId||"",child:settings.child||"",access:settings.access,intensity:settings.intensity,min:tot.dur/60,actions:tot.actions,rows,notes:"",prizes:(Session.prizes||[]).slice()};
   const hist=LS.get("history",[]); hist.push(entry); LS.set("history",hist.slice(-300));
   this.showEntry(entry,false);
  },
@@ -2102,6 +2191,8 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
   const accessName=T({touch:"a_touch",ce:"a_ce",scan:"a_scan",two:"a_two",gaze:"a_gaze"}[e.access]||"a_touch");
   $("sumMeta").textContent=`${bi(e.child||"-")} · ${new Date(e.at).toLocaleString(settings.lang==="he"?"he-IL":"en-GB",{dateStyle:"medium",timeStyle:"short"})} · ${accessName} · ${T(["calm","balanced","vivid"][e.intensity==null?1:e.intensity])}`;
   $("notes").value=e.notes||""; $("sNew").textContent=T(past?"close":"newSession");
+  const sp=$("sumPrizes"); sp.innerHTML=""; const pz=e.prizes||[]; sp.classList.toggle("hidden",!pz.length);
+  if(pz.length){ sp.insertAdjacentHTML("beforeend",`<h3>${esc(T("prizesWon"))}</h3>`); pz.forEach(id=>{ const P=PRIZES.find(p=>p.id===id); if(!P) return; const d=document.createElement("div"); d.className="pz"; d.appendChild(this.prizeCanvas(id,false)); d.insertAdjacentText("beforeend",prizeName(P)); sp.appendChild(d); }); }
   this._last=e; $("summary").classList.remove("hidden");
  },
  saveNotes(){ const L=this._last; if(!L) return; L.notes=$("notes").value; const hist=LS.get("history",[]); const r=hist.find(x=>(x.id||x.at)===(L.id||L.at)); if(r){ r.notes=L.notes; LS.set("history",hist); } },
