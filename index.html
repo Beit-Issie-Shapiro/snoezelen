@@ -47,6 +47,10 @@ h1{font-size:26px;font-weight:650;letter-spacing:.2px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;backdrop-filter:blur(14px)}
 .card h2{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:14px}
 .card + .card{margin-top:18px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;cursor:pointer}
+.tabs button.on{background:linear-gradient(90deg,#7cc8ff,#c69cff);color:#05060f;border-color:transparent}
+.scene .gm{position:absolute;top:8px;inset-inline-start:8px;font-size:11px;font-weight:700;background:#ffd84a;color:#1a1200;border-radius:8px;padding:2px 7px}
 .hint{color:var(--muted);font-size:13px;margin:-6px 0 12px}
 .scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 @media (max-width:620px){.scenes{grid-template-columns:repeat(2,1fr)}}
@@ -150,8 +154,8 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
   <div class="grid">
    <div>
     <div class="card">
-     <h2 data-t="scenes"></h2>
-     <p class="hint" data-t="scenesHint"></p>
+     <div class="tabs" id="tabs"><button type="button" data-tab="scenes" data-t="scenes"></button><button type="button" data-tab="games" data-t="games"></button></div>
+     <p class="hint" id="gridHint"></p>
      <div class="scenes" id="sceneGrid"></div>
      <h2 style="margin-top:20px" data-t="order"></h2>
      <div id="orderList"></div>
@@ -163,6 +167,7 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
       <div class="seg" id="segBetween"></div></div>
      <div class="row"><label data-t="intensity"></label><div class="seg" id="segInt"></div></div>
      <div class="row"><label data-t="sound"></label><div class="seg" id="segSound"></div></div>
+     <div class="row" id="rowLevel"><label data-t="gameLevel"></label><div class="seg" id="segLevel"></div></div>
      <div class="row" id="rowBalloon"><label data-t="balloonColour"></label><div class="seg" id="segBalloon"></div></div>
      <div class="row" id="rowMic"><label data-t="voiceMic"></label><button class="sw" id="swMic"></button></div>
      <div class="row"><label data-t="music"></label><button class="sw on" id="swMusic"></button></div>
@@ -266,13 +271,13 @@ const STR = {
   a_two:"Two switches",a_two_d:"Switch 1 moves the highlight, switch 2 selects.",
   a_gaze:"Eye gaze (dwell)",a_gaze_d:"Look at a spot; it activates after the dwell time. Needs an eye tracker that moves the pointer (for example Tobii with mouse emulation on). A mouse works for testing.",gazeTest:"Test here: rest the pointer or gaze in this box",gazeOk:"Activated",
   switchNote:"Switch interfaces send key presses. Switch 1: Space or 1. Switch 2: Enter or 2. Press a switch now to test.",
-  sw1:"Switch 1",sw2:"Switch 2",order:"Session order",orderEmpty:"No scenes selected. Tap scenes above to add them.",up:"Move up",down:"Move down",balloonColour:"Bright Balloon colour",yellow:"Yellow",red:"Red",voiceMic:"Voice Garden uses the microphone",report:"Download report",reportTitle:"Sensory session report",notesH:"Therapist notes",children:"Children",remove:"Remove",confirmRemove:"Confirm remove",addChild:"Add child",firstName:"First name",initial:"Surname initial",noChild:"No child selected",childNote:"Choosing a child loads their last settings. Each session is saved under the selected child.",sessionsFor:"Sessions: {n}",close:"Close",
+  games:"Games",gamesHint:"Games give points, stars and celebrations. Easy level always succeeds, so every child can win. Games can be mixed with scenes in one session.",gameLevel:"Game level",easy:"Easy",medium:"Medium",hard:"Hard",gameTag:"GAME",points:"Points",sw1:"Switch 1",sw2:"Switch 2",order:"Session order",orderEmpty:"No scenes selected. Tap scenes above to add them.",up:"Move up",down:"Move down",balloonColour:"Bright Balloon colour",yellow:"Yellow",red:"Red",voiceMic:"Voice Garden uses the microphone",report:"Download report",reportTitle:"Sensory session report",notesH:"Therapist notes",children:"Children",remove:"Remove",confirmRemove:"Confirm remove",addChild:"Add child",firstName:"First name",initial:"Surname initial",noChild:"No child selected",childNote:"Choosing a child loads their last settings. Each session is saved under the selected child.",sessionsFor:"Sessions: {n}",close:"Close",
   privacy:"Children, settings and session records are stored only in this browser on this device.",
   recent:"Recent sessions",noRecent:"No sessions yet.",start:"Start session",
   exitHint:"During a session, press Exit at the bottom right (or hold the top-left corner for 3 seconds, or press Ctrl+Alt+P) to open the therapist panel: resume, next scene or end session.",
   paused:"Therapist panel",exitBtn:"Exit",volume:"Volume",resume:"Resume",next:"Next scene",end:"End session",
   summary:"Session summary",scene:"Scene",time:"Time",actions:"Actions",apm:"Per min",first:"First response",
-  promptsCol:"Prompts",resp:"Responded",catches:"On target",total:"Total",notesPh:"Therapist notes (optional)",
+  promptsCol:"Prompts",resp:"Responded",catches:"Points",total:"Total",notesPh:"Therapist notes (optional)",
   csv:"Download CSV",print:"Print",newSession:"New session",savedAs:"Preset saved.",needScene:"Select at least one scene.",
   sceneOf:"Scene {a} of {b}",remaining:"{m} min remaining"},
  he:{title:"סטודיו חושי",subtitle:"אב טיפוס לחדר הסנוזלן של בית איזי שפירא",
@@ -287,13 +292,13 @@ const STR = {
   a_two:"שני מתגים",a_two_d:"מתג 1 מזיז את ההדגשה, מתג 2 בוחר.",
   a_gaze:"מבט עיניים (השהייה)",a_gaze_d:"מבט על נקודה מפעיל אותה לאחר זמן ההשהייה. נדרש עוקב עיניים שמזיז את סמן העכבר (למשל Tobii עם אמולציית עכבר). אפשר לבדוק גם עם עכבר.",gazeTest:"בדיקה: השאירו את הסמן או המבט בתיבה זו",gazeOk:"הופעל",
   switchNote:"ממשקי מתגים שולחים הקשות מקלדת. מתג 1: רווח או 1. מתג 2: Enter או 2. לחצו על מתג לבדיקה.",
-  sw1:"מתג 1",sw2:"מתג 2",order:"סדר המפגש",orderEmpty:"לא נבחרו סצנות. הקישו על סצנות למעלה כדי להוסיף.",up:"הזזה למעלה",down:"הזזה למטה",balloonColour:"צבע הבלון הזוהר",yellow:"צהוב",red:"אדום",voiceMic:"גן הקול משתמש במיקרופון",report:"הורדת דוח",reportTitle:"דוח מפגש חושי",notesH:"הערות המטפל/ת",children:"ילדים",remove:"הסרה",confirmRemove:"לאשר הסרה",addChild:"הוספת ילד/ה",firstName:"שם פרטי",initial:"אות משפחה",noChild:"לא נבחר/ה ילד/ה",childNote:"בחירת ילד/ה טוענת את ההגדרות האחרונות שלו/ה. כל מפגש נשמר תחת הילד/ה שנבחר/ה.",sessionsFor:"מפגשים: {n}",close:"סגירה",
+  games:"משחקים",gamesHint:"המשחקים נותנים נקודות, כוכבים וחגיגות. ברמה הקלה כל פעולה מצליחה, כך שכל ילד/ה יכול/ה לנצח. אפשר לשלב משחקים וסצנות באותו מפגש.",gameLevel:"רמת משחק",easy:"קלה",medium:"בינונית",hard:"מתקדמת",gameTag:"משחק",points:"נקודות",sw1:"מתג 1",sw2:"מתג 2",order:"סדר המפגש",orderEmpty:"לא נבחרו סצנות. הקישו על סצנות למעלה כדי להוסיף.",up:"הזזה למעלה",down:"הזזה למטה",balloonColour:"צבע הבלון הזוהר",yellow:"צהוב",red:"אדום",voiceMic:"גן הקול משתמש במיקרופון",report:"הורדת דוח",reportTitle:"דוח מפגש חושי",notesH:"הערות המטפל/ת",children:"ילדים",remove:"הסרה",confirmRemove:"לאשר הסרה",addChild:"הוספת ילד/ה",firstName:"שם פרטי",initial:"אות משפחה",noChild:"לא נבחר/ה ילד/ה",childNote:"בחירת ילד/ה טוענת את ההגדרות האחרונות שלו/ה. כל מפגש נשמר תחת הילד/ה שנבחר/ה.",sessionsFor:"מפגשים: {n}",close:"סגירה",
   privacy:"ההגדרות ורישומי המפגשים נשמרים רק בדפדפן זה במכשיר זה.",
   recent:"מפגשים אחרונים",noRecent:"אין מפגשים עדיין.",start:"התחלת מפגש",
   exitHint:"במהלך המפגש: לחצו על יציאה בפינה הימנית התחתונה (או החזיקו את הפינה השמאלית העליונה 3 שניות, או Ctrl+Alt+P) לפתיחת לוח המטפל/ת: המשך, סצנה הבאה או סיום מפגש.",
   paused:"לוח המטפל/ת",exitBtn:"יציאה",volume:"עוצמת שמע",resume:"המשך",next:"לסצנה הבאה",end:"סיום מפגש",
   summary:"סיכום מפגש",scene:"סצנה",time:"זמן",actions:"פעולות",apm:"לדקה",first:"תגובה ראשונה",
-  promptsCol:"רמזים",resp:"הגיב/ה",catches:"במטרה",total:"סה״כ",notesPh:"הערות המטפל/ת (רשות)",
+  promptsCol:"רמזים",resp:"הגיב/ה",catches:"נקודות",total:"סה״כ",notesPh:"הערות המטפל/ת (רשות)",
   csv:"הורדת CSV",print:"הדפסה",newSession:"מפגש חדש",savedAs:"ההגדרות נשמרו.",needScene:"יש לבחור לפחות סצנה אחת.",
   sceneOf:"סצנה {a} מתוך {b}",remaining:"נותרו {m} דק׳"}
 };
@@ -313,12 +318,19 @@ const SCENE_INFO = {
  rain:{en:"Rain Window",he:"חלון גשם",g_en:"Crossing the midline",g_he:"חציית קו האמצע",hue:190},
  cascade:{en:"Light Cascade",he:"מפל אור",g_en:"Tracking, anticipation",g_he:"מעקב וציפייה",hue:210},
  train:{en:"Night Train",he:"רכבת לילה",g_en:"Sequencing",g_he:"רצף ושלבים",hue:45},
- bowls:{en:"Singing Bowls",he:"קערות שרות",g_en:"Listening, deep calm",g_he:"הקשבה ורוגע עמוק",hue:38}
+ bowls:{en:"Singing Bowls",he:"קערות שרות",g_en:"Listening, deep calm",g_he:"הקשבה ורוגע עמוק",hue:38},
+ pop:{en:"Bubble Pop",he:"פיצוץ בועות",g_en:"Targeting, timing",g_he:"כיוון ותזמון",hue:200,game:1},
+ peek:{en:"Peekaboo",he:"קוקו",g_en:"Object permanence, choice",g_he:"קביעות אובייקט ובחירה",hue:45,game:1},
+ pattern:{en:"Copy the Lights",he:"העתיקו את האורות",g_en:"Memory, sequencing",g_he:"זיכרון ורצף",hue:120,game:1},
+ drum:{en:"Drum Beat",he:"תוף בקצב",g_en:"Rhythm, timing",g_he:"קצב ותזמון",hue:20,game:1},
+ tower:{en:"Build a Tower",he:"בונים מגדל",g_en:"Timing, persistence",g_he:"תזמון והתמדה",hue:150,game:1}
 };
+const GAME_ORDER = ["pop","peek","pattern","drum","tower"];
+const isGame = id => !!(SCENE_INFO[id]||{}).game;
 const SCENE_ORDER = ["tubes","strands","sea","flies","stars","paint","catch","breathe","balloon","lanterns","sunrise","voice","rain","cascade","train","bowls"];
 
 /* ---------------- settings & storage ---------------- */
-const DEFAULTS = {lang:"en",child:"",childId:"",balloonColor:"yellow",voiceMic:false,scenes:["tubes","sea","catch","breathe"],minutes:10,between:"auto",
+const DEFAULTS = {lang:"en",child:"",childId:"",balloonColor:"yellow",voiceMic:false,gameLevel:0,scenes:["tubes","sea","catch","breathe"],minutes:10,between:"auto",
   intensity:1,sound:2,music:true,promptSec:15,access:"touch",dwellMs:1200,scanMs:2500,volume:80};
 const LS = {
  get(k,d){try{const v=localStorage.getItem("ss_"+k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -1167,6 +1179,254 @@ Scenes.bowls = () => {
  return self;
 };
 
+/* =====================================================================
+   GAMES - points, levels and celebrations on top of the scene engine.
+   Every game uses the same scene interface, so touch, switches,
+   scanning, eye gaze, prompts, child profiles and reports all work.
+   Level 0 (Easy) is errorless: any action succeeds.
+   ===================================================================== */
+const GLV = () => clamp(settings.gameLevel|0,0,2);
+const Games = {
+ best(id){ const b=LS.get("best",{}); return ((b[settings.childId||"_"]||{})[id])|0; },
+ saveBest(id,n){ if(!Session.running) return false; const b=LS.get("best",{}); const k=settings.childId||"_"; b[k]=b[k]||{};
+  if(n>(b[k][id]|0)){ b[k][id]=n; LS.set("best",b); return true; } return false; }
+};
+/* shared score, celebration and star display */
+function GameKit(id, root){
+ const sp=new Sparks(), conf=[]; let score=0, shown=0, cel=0, celX=0, celY=0, bestAtStart=Games.best(id), beat=false, crown=0;
+ const kit={
+  get score(){ return score; },
+  add(n,x,y,hue){
+   score+=n; sp.burst(x,y,hue,Math.round(26+10*n),420,1.2,12);
+   const rec=Games.saveBest(id,score);
+   if(rec && bestAtStart>0 && !beat){ beat=true; crown=3.2; kit.celebrate(W/2,H*.45); }
+   else if(Math.floor(score/5)>Math.floor((score-n)/5)) kit.celebrate(W/2,H*.45);
+  },
+  celebrate(x,y){ cel=2.4; celX=x; celY=y; sp.burst(x,y,50,90,700,1.8,16);
+   for(let i=0;i<46;i++) conf.push({x:rnd(0,W),y:rnd(-H*.3,0),vy:rnd(120,260)*S,vx:rnd(-40,40)*S,r:rnd(8,16)*S,h:pick([50,200,320,140,20]),a:rnd(0,TAU),va:rnd(-3,3),l:3});
+   kit.fanfare(1); },
+  fanfare(k){ [0,2,4,7,9].forEach((q,i)=>Audio.note(Audio.freq(root,q+5),{gain:.09*k,dur:1.8,delay:i*.11,bright:.35})); Audio.note(Audio.freq(root,12),{gain:.07*k,dur:2.6,delay:.6,bright:.3}); },
+  update(dt){ sp.update(dt,2.2,60); cel=Math.max(0,cel-dt); crown=Math.max(0,crown-dt); shown+=(score-shown)*Math.min(1,dt*8);
+   for(const c of conf){ c.y+=c.vy*dt; c.x+=c.vx*dt; c.a+=c.va*dt; c.l-=dt; } for(let i=conf.length-1;i>=0;i--) if(conf[i].l<=0||conf[i].y>H+30) conf.splice(i,1); },
+  star(x,y,r,fill){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*.45:r; ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);} ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); },
+  draw(){
+   sp.draw();
+   for(const c of conf){ ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.a); ctx.globalAlpha=Math.min(1,c.l); kit.star(0,0,c.r,`hsl(${c.h},95%,65%)`); ctx.restore(); }
+   ctx.globalAlpha=1;
+   if(cel>0){ const p=1-cel/2.4; ctx.globalCompositeOperation="lighter"; ctx.strokeStyle=`hsla(50,100%,70%,${(1-p)*.8})`; ctx.lineWidth=10*S*(1-p)+2;
+    ctx.beginPath(); ctx.arc(celX,celY,(60+520*ease(p))*S,0,TAU); ctx.stroke(); ctx.globalCompositeOperation="source-over"; }
+   if(!Session.running) return;
+   // score: star with number, top centre, large and high contrast
+   const n=Math.round(shown), cx=W/2, cy=Math.max(54,64*S), r=34*S+6, pul=1+.12*Math.max(0,Math.sin(Math.min(1,(score-shown))*Math.PI));
+   ctx.fillStyle="rgba(0,0,0,.45)"; ctx.beginPath(); ctx.roundRect(cx-r*2.3,cy-r*1.15,r*4.6,r*2.3,r*1.15); ctx.fill();
+   kit.star(cx-r*1.05,cy,r*.85*pul,"#ffd84a");
+   ctx.fillStyle="#fff"; ctx.font=`700 ${Math.round(r*1.3)}px system-ui,sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(String(n),cx+r*.9,cy+r*.06);
+   if(crown>0){ const a=Math.min(1,crown), y=cy+r*2.1+Math.sin(crown*6)*4; ctx.globalAlpha=a; ctx.fillStyle="#ffd84a";
+    ctx.beginPath(); ctx.moveTo(cx-r,y+r*.5); ctx.lineTo(cx-r,y-r*.3); ctx.lineTo(cx-r*.5,y+r*.1); ctx.lineTo(cx,y-r*.6); ctx.lineTo(cx+r*.5,y+r*.1); ctx.lineTo(cx+r,y-r*.3); ctx.lineTo(cx+r,y+r*.5); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; }
+  },
+  burst(x,y,h,n,s){ sp.burst(x,y,h,n,s,1,10); }
+ };
+ return kit;
+}
+
+/* ---- Game 1: Bubble Pop (targeting, timing) ---- */
+Scenes.pop = () => {
+ const root=233; let kit, bubs=[], streak=0, lastPop=0;
+ const spawn=(first)=>{ const L=GLV(), r=[150,112,84][L]*S*rnd(.9,1.1);
+  return {x:rnd(r+20,W-r-20), y:first?rnd(H*.3,H*.95):rnd(H*.55,H*.9), grow:first?1:0, r, vy:[22,42,68][L]*S*rnd(.85,1.15)*SPD, h:pick([190,215,280,320,160]), w:rnd(0,TAU), gold:L>0&&Math.random()<.14, pop:0}; };
+ const self={ root,
+  init(){ kit=GameKit("pop",root); bubs=[]; const n=[3,5,6][GLV()]; for(let i=0;i<n;i++) bubs.push(spawn(true)); },
+  resize(){},
+  update(dt,t){ kit.update(dt);
+   for(const b of bubs){ if(b.pop>0){ b.pop+=dt; continue; } b.grow=Math.min(1,(b.grow||0)+dt*2); b.y-=b.vy*dt; b.w+=dt*1.3; b.x+=Math.sin(b.w)*12*S*dt; if(b.y<-b.r) Object.assign(b,spawn(false)); }
+   for(let i=0;i<bubs.length;i++) if(bubs[i].pop>.45) bubs[i]=spawn(false);
+   if(t-lastPop>3) streak=0; },
+  draw(t){ bgGrad("#03142a","#062a46","#0a3a52");
+   for(let i=0;i<40;i++){ const x=((Math.sin(i*12.9898)*43758.5453)%1+1)%1*W, y=H-((t*20*S+((Math.sin(i*78.233)*12345.678)%1+1)%1*H)%H); ctx.fillStyle="rgba(180,230,255,.08)"; ctx.beginPath(); ctx.arc(x,y,3*S,0,TAU); ctx.fill(); }
+   ctx.globalCompositeOperation="lighter";
+   for(const b of bubs){ const x=b.x+Math.sin(b.w)*6*S, y=b.y;
+    if(b.pop>0){ const p=b.pop/.45; ctx.strokeStyle=`hsla(${b.h},90%,80%,${1-p})`; ctx.lineWidth=6*S*(1-p)+1; ctx.beginPath(); ctx.arc(x,y,b.r*(1+p*.6),0,TAU); ctx.stroke(); continue; }
+    const h=b.gold?48:b.h, R0=b.r; b.r=R0*ease(b.grow); if(b.r<2){ b.r=R0; continue; } glow(x,y,b.r*1.5,h,.35);
+    const g=ctx.createRadialGradient(x-b.r*.35,y-b.r*.4,b.r*.05,x,y,b.r);
+    g.addColorStop(0,`hsla(${h},100%,92%,.55)`); g.addColorStop(.7,`hsla(${h},90%,60%,.16)`); g.addColorStop(1,`hsla(${h},95%,75%,.6)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,b.r,0,TAU); ctx.fill();
+    ctx.strokeStyle=`hsla(${h},100%,85%,.9)`; ctx.lineWidth=4*S; ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.75)"; ctx.beginPath(); ctx.ellipse(x-b.r*.38,y-b.r*.42,b.r*.18,b.r*.1,-.6,0,TAU); ctx.fill();
+    if(b.gold) kit.star(x,y,b.r*.32,"rgba(255,230,120,.9)"); b.r=R0; }
+   ctx.globalCompositeOperation="source-over"; kit.draw(); },
+  act(x,y,kind){ if(kind==="drag") return false; const L=GLV();
+   let best=null,bd=1e9; for(const b of bubs){ if(b.pop>0) continue; const d=dist(x,y,b.x,b.y); if(d<bd){bd=d;best=b;} }
+   if(!best) return false;
+   if(L>0 && bd>best.r*1.2){ Audio.note(Audio.freq(root,0),{gain:.04,dur:.5,bright:0}); return true; }
+   best.pop=.001; streak++; lastPop=Session.clock?Session.clock():0;
+   Audio.note(Audio.freq(root,4+Math.min(streak,8)),{gain:.13,dur:1.4,bright:.3,pan:best.x/W*2-1}); Audio.bubble({f:rnd(600,900),gain:.05});
+   kit.add(best.gold?3:1,best.x,best.y,best.gold?48:best.h); return "hit"; },
+  targets(){ return bubs.filter(b=>!b.pop).slice().sort((a,b)=>a.x-b.x).map(b=>({x:b.x,y:b.y,r:b.r})); },
+  icon(x,y,r){ ctx.beginPath(); ctx.arc(x-r*.12,y+r*.05,r*.3,0,TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(x+r*.25,y-r*.25,r*.15,0,TAU); ctx.stroke(); }
+ };
+ return self;
+};
+
+/* ---- Game 2: Peekaboo (object permanence, choice) ---- */
+Scenes.peek = () => {
+ const root=262; let kit, boxes=[], friend=0, state="show", st=0, opened=-1, openT=0, hintT=0;
+ const layout=()=>{ const n=[2,3,4][GLV()], w=Math.min(W/(n+.6),H*.42), y=H*.6;
+  boxes=Array.from({length:n},(_,i)=>({x:W*(i+1)/(n+1), y, w, lid:0, wig:0, h:[20,200,320,140][i]})); };
+ const round=()=>{ friend=(Math.random()*boxes.length)|0; state="show"; st=0; opened=-1; hintT=0; boxes.forEach(b=>b.lid=0); };
+ const drawFriend=(x,y,r,t,happy)=>{ ctx.globalCompositeOperation="lighter"; glow(x,y,r*2,55,.55); ctx.globalCompositeOperation="source-over";
+  const g=ctx.createRadialGradient(x-r*.3,y-r*.35,r*.1,x,y,r); g.addColorStop(0,"#fff7c2"); g.addColorStop(1,"#ffb020");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
+  const bl=(Math.sin(t*1.7)>.97)?.15:1; ctx.fillStyle="#1a1030";
+  ctx.beginPath(); ctx.ellipse(x-r*.33,y-r*.12,r*.12,r*.16*bl,0,0,TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(x+r*.33,y-r*.12,r*.12,r*.16*bl,0,0,TAU); ctx.fill();
+  ctx.strokeStyle="#1a1030"; ctx.lineWidth=r*.09; ctx.lineCap="round"; ctx.beginPath(); ctx.arc(x,y+r*.12,r*(happy?.38:.26),.15*Math.PI,.85*Math.PI); ctx.stroke();
+  ctx.fillStyle="rgba(255,120,150,.6)"; ctx.beginPath(); ctx.arc(x-r*.58,y+r*.18,r*.13,0,TAU); ctx.arc(x+r*.58,y+r*.18,r*.13,0,TAU); ctx.fill(); };
+ const self={ root,
+  init(){ kit=GameKit("peek",root); layout(); round(); },
+  resize(){ layout(); },
+  update(dt,t){ kit.update(dt); st+=dt; hintT+=dt; const L=GLV();
+   boxes.forEach((b,i)=>{ const target = (state==="show" && i===friend && st<1.6) || (state==="found" && i===friend) || (opened===i && openT>0) ? 1 : 0;
+    b.lid+=(target-b.lid)*Math.min(1,dt*7); b.wig=Math.max(0,b.wig-dt); });
+   if(openT>0){ openT-=dt; if(openT<=0) opened=-1; }
+   if(state==="show" && st>2.2) { state="find"; st=0; hintT=0; }
+   if(state==="find"){ const every=[1.6,4,9][L]; if(hintT>every){ hintT=0; boxes[friend].wig=.9; Audio.note(Audio.freq(root,9),{gain:.04,dur:.5,bright:.5}); } }
+   if(state==="found" && st>2.6) round(); },
+  draw(t){ bgGrad("#160a2c","#2a1446","#3a1a3a");
+   ctx.fillStyle="rgba(255,255,255,.05)"; ctx.fillRect(0,H*.6+boxes[0].w*.45,W,H);
+   boxes.forEach((b,i)=>{ const wg=Math.sin(t*28)*b.wig*.08, w=b.w*.86, h=w*.78, x=b.x, y=b.y;
+    const showF = i===friend && b.lid>.05; if(showF) drawFriend(x,y-h*.1-b.lid*h*.55,w*.3,t,state==="found");
+    ctx.save(); ctx.translate(x,y+h*.45); ctx.rotate(wg); ctx.translate(-x,-(y+h*.45));
+    const g=ctx.createLinearGradient(0,y-h/2,0,y+h/2); g.addColorStop(0,`hsl(${b.h},70%,58%)`); g.addColorStop(1,`hsl(${b.h},65%,36%)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.roundRect(x-w/2,y-h*.2,w,h*.65,w*.08); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=4*S; ctx.stroke();
+    ctx.save(); ctx.translate(x-w/2-4*S,y-h*.2); ctx.rotate(-b.lid*1.15); ctx.fillStyle=`hsl(${b.h},75%,64%)`; ctx.beginPath(); ctx.roundRect(0,-h*.14,w+8*S,h*.16,w*.05); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle="rgba(255,255,255,.9)"; kit.star(x,y+h*.13,w*.1,"rgba(255,255,255,.85)");
+    ctx.restore(); });
+   kit.draw(); },
+  act(x,y,kind){ if(kind==="drag" || state!=="find") return false; const L=GLV();
+   let bi=0,bd=1e9; boxes.forEach((b,i)=>{ const d=dist(x,y,b.x,b.y); if(d<bd){bd=d;bi=i;} });
+   if(bd>boxes[bi].w*.75 && L>0) return false;
+   if(L===0) friend=bi;                         // errorless: the friend is in whichever box is chosen
+   if(bi===friend){ state="found"; st=0; [0,4,7].forEach((q,i)=>Audio.note(Audio.freq(root,q+5),{gain:.11,dur:1.6,delay:i*.1,bright:.35}));
+    kit.add(1,boxes[bi].x,boxes[bi].y-boxes[bi].w*.4,55); return "hit"; }
+   opened=bi; openT=.9; Audio.note(Audio.freq(root,0),{gain:.06,dur:.8,bright:0}); return true; },
+  targets(){ return boxes.map(b=>({x:b.x,y:b.y+b.w*.1,r:b.w*.48})); },
+  icon(x,y,r){ ctx.strokeRect(x-r*.35,y-r*.05,r*.7,r*.4); ctx.beginPath(); ctx.arc(x,y-r*.18,r*.17,Math.PI,0); ctx.stroke(); }
+ };
+ return self;
+};
+
+/* ---- Game 3: Copy the Lights (memory, sequencing) ---- */
+Scenes.pattern = () => {
+ const root=220, HUES=[0,120,220,50]; let kit, pads=[], seq=[], len=1, step=0, state="wait", st=0, inp=0;
+ const maxLen=()=>[1,3,5][GLV()];
+ const layout=()=>{ const n=[2,3,4][GLV()], r=Math.min(W/(n+1)*.4,H*.2);
+  pads=Array.from({length:n},(_,i)=>({x:W*(i+1)/(n+1), y:H*.56+(n>3?(i%2?r*.5:-r*.5):0), r, lit:0, h:HUES[i], note:[0,2,4,7][i]+5})); };
+ const play=(i,g=.14)=>{ pads[i].lit=1; Audio.note(Audio.freq(root,pads[i].note),{gain:g,dur:1.1,bright:.3,pan:pads[i].x/W*2-1}); };
+ const newSeq=()=>{ seq=[]; for(let i=0;i<len;i++){ let k; do{ k=(Math.random()*pads.length)|0; }while(pads.length>1&&k===seq[i-1]); seq.push(k);} state="show"; st=-.6; step=0; inp=0; };
+ const self={ root,
+  init(){ kit=GameKit("pattern",root); layout(); len=1; newSeq(); },
+  resize(){ layout(); },
+  update(dt,t){ kit.update(dt); st+=dt; pads.forEach(p=>p.lit=Math.max(GLV()===0&&state==="input"&&p===pads[seq[0]]?.55+.3*Math.sin(t*4):0,p.lit-dt*2.2));
+   if(state==="show"){ const gap=[1,.85,.7][GLV()]; if(st>=0 && step<seq.length && st>=step*gap){ play(seq[step]); step++; } if(step>=seq.length && st>seq.length*gap+.2){ state="input"; st=0; } }
+   if(state==="done" && st>1.6){ len = len>=maxLen()? 1 : len+1; newSeq(); }
+   if(state==="retry" && st>1.1) { state="show"; st=-.3; step=0; inp=0; } },
+  draw(t){ bgGrad("#0a0a1e","#111232");
+   for(const p of pads){ const a=.25+.75*p.lit, r=p.r*(1+p.lit*.08);
+    ctx.globalCompositeOperation="lighter"; glow(p.x,p.y,r*2.1,p.h,.15+.6*p.lit); ctx.globalCompositeOperation="source-over";
+    const g=ctx.createRadialGradient(p.x-r*.3,p.y-r*.3,r*.1,p.x,p.y,r); g.addColorStop(0,`hsla(${p.h},95%,${60+30*p.lit}%,1)`); g.addColorStop(1,`hsla(${p.h},85%,${22+28*p.lit}%,1)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,TAU); ctx.fill(); ctx.strokeStyle=`rgba(255,255,255,${.4+.6*a})`; ctx.lineWidth=5*S; ctx.stroke(); }
+   // progress dots: how long the pattern is
+   const dy=H*.86, gap=34*S; for(let i=0;i<len;i++){ const x=W/2+(i-(len-1)/2)*gap; ctx.fillStyle=i<inp||state==="done"?"#ffd84a":"rgba(255,255,255,.3)"; ctx.beginPath(); ctx.arc(x,dy,10*S,0,TAU); ctx.fill(); }
+   if(state==="show"){ ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=4*S; const ex=W/2, ey=H*.2; ctx.beginPath(); ctx.ellipse(ex,ey,34*S,20*S,0,0,TAU); ctx.stroke(); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(ex,ey,9*S,0,TAU); ctx.fill(); }
+   kit.draw(); },
+  act(x,y,kind){ if(kind==="drag" || state!=="input") return false;
+   let bi=0,bd=1e9; pads.forEach((p,i)=>{ const d=dist(x,y,p.x,p.y); if(d<bd){bd=d;bi=i;} });
+   if(GLV()>0 && bd>pads[bi].r*1.3) return false;
+   if(GLV()===0) bi=seq[inp];                   // errorless at Easy
+   play(bi);
+   if(bi===seq[inp]){ inp++; if(inp>=seq.length){ state="done"; st=0; kit.add(seq.length,W/2,H*.5,pads[bi].h); return "hit"; } return true; }
+   state="retry"; st=0; Audio.note(Audio.freq(root,0),{gain:.05,dur:.9,delay:.15,bright:0}); return true; },
+  targets(){ return pads.map(p=>({x:p.x,y:p.y,r:p.r})); },
+  icon(x,y,r){ [[-.25,-.2],[.25,-.2],[-.25,.25],[.25,.25]].forEach(([a,b])=>{ ctx.beginPath(); ctx.arc(x+a*r,y+b*r,r*.16,0,TAU); ctx.stroke(); }); }
+ };
+ return self;
+};
+
+/* ---- Game 4: Drum Beat (rhythm, timing) ---- */
+Scenes.drum = () => {
+ const root=147; let kit, beat=0, period=1, nextBeat=1.2, rings=[], hit=0, lastBeatIdx=-1, glowK=0, layers=0, clockT=0;
+ const drumR=()=>Math.min(W,H)*.2;
+ const self={ root,
+  init(){ kit=GameKit("drum",root); period=60/[72,72,88][GLV()]/SPD; nextBeat=clockT+1.2; },
+  resize(){},
+  update(dt,t){ kit.update(dt); clockT+=dt; hit=Math.max(0,hit-dt*2.5); glowK=Math.max(0,glowK-dt*1.2);
+   if(clockT>=nextBeat){ lastBeatIdx++; Audio.note(Audio.freq(root,(lastBeatIdx%4===0)?0:7),{gain:.035+.015*Math.min(layers,4),dur:.5,bright:.1}); if(layers>3 && lastBeatIdx%2===0) Audio.note(Audio.freq(root,lastBeatIdx%8<4?16:19),{gain:.03,dur:.4,bright:.4}); nextBeat+=period; }
+   rings=rings.filter(r=>r.t<1.2); rings.forEach(r=>r.t+=dt); },
+  draw(t){ bgGrad("#1a0814","#2c0f1c","#16081a"); const cx=W/2, cy=H*.58, R=drumR();
+   // incoming beat ring (GLV>0): shrinks onto the drum exactly on the beat
+   if(GLV()>0){ for(let k=0;k<2;k++){ const tt=nextBeat+k*period-clockT; const rr=R*(1+tt/period*1.1); if(rr<R*2.3){ ctx.strokeStyle=`rgba(255,220,120,${.85-tt/period*.35})`; ctx.lineWidth=8*S; ctx.beginPath(); ctx.arc(cx,cy,rr,0,TAU); ctx.stroke(); } } }
+   for(const r of rings){ const p=r.t/1.2; ctx.strokeStyle=`hsla(${r.h},95%,70%,${1-p})`; ctx.lineWidth=12*S*(1-p)+2; ctx.beginPath(); ctx.arc(cx,cy,R*(1+p*1.4),0,TAU); ctx.stroke(); }
+   ctx.globalCompositeOperation="lighter"; glow(cx,cy,R*2.2,20,.25+.5*glowK); ctx.globalCompositeOperation="source-over";
+   const sq=1-hit*.06; ctx.fillStyle="#6a1d2a"; ctx.beginPath(); ctx.ellipse(cx,cy+R*.35,R*1.02,R*.42,0,0,Math.PI); ctx.lineTo(cx-R*1.02,cy+R*.35); ctx.fill();
+   ctx.fillRect(cx-R*1.02,cy,R*2.04,R*.35);
+   const g=ctx.createRadialGradient(cx,cy-R*.1,R*.1,cx,cy,R); g.addColorStop(0,`hsl(40,60%,${88+hit*10}%)`); g.addColorStop(1,"hsl(30,40%,62%)");
+   ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(cx,cy,R,R*.42*sq,0,0,TAU); ctx.fill(); ctx.strokeStyle="#ffd84a"; ctx.lineWidth=6*S; ctx.stroke();
+   for(let i=0;i<8;i++){ const a=i/8*Math.PI+.2; ctx.strokeStyle="rgba(255,216,74,.7)"; ctx.lineWidth=3*S; ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*R*.98,cy+R*.06); ctx.lineTo(cx+Math.cos(a+.25)*R*.98,cy+R*.33); ctx.stroke(); }
+   kit.draw(); },
+  act(x,y,kind){ if(kind==="drag") return false; const L=GLV(), cx=W/2, cy=H*.58, R=drumR();
+   if(L>0 && dist(x,y,cx,cy)>R*1.5) return false;
+   const off=Math.min(Math.abs(clockT-(nextBeat-period)),Math.abs(nextBeat-clockT)), win=[9,.3,.18][L], good=off<=win;
+   hit=1; glowK=good?1:.4; rings.push({t:0,h:good?45:200});
+   Audio.note(Audio.freq(root,0)/2,{gain:.2,dur:.7,attack:.004,bright:.05}); Audio.note(Audio.freq(root,good?12:7),{gain:.06,dur:.35,attack:.004,bright:.5});
+   if(good){ layers++; kit.add(1,cx,cy-R*.2,45); return "hit"; } return true; },
+  targets(){ const R=drumR(); return [{x:W/2,y:H*.58,r:R}]; },
+  icon(x,y,r){ ctx.beginPath(); ctx.ellipse(x,y-r*.1,r*.38,r*.14,0,0,TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-r*.38,y-r*.1); ctx.lineTo(x-r*.38,y+r*.2); ctx.ellipse(x,y+r*.2,r*.38,r*.14,0,Math.PI,0,true); ctx.lineTo(x+r*.38,y-r*.1); ctx.stroke(); }
+ };
+ return self;
+};
+
+/* ---- Game 5: Build a Tower (timing, persistence) ---- */
+Scenes.tower = () => {
+ const root=196; let kit, blocks=[], mover=null, fall=null, miss=null, goal=6, done=0, sway=0, slide=0;
+ const bw=()=>Math.min(W*.22,H*.3), bh=()=>Math.min(H*.075,bw()*.4), base=()=>H*.9;
+ const topY=()=>base()-blocks.length*bh()-bh()/2;
+ const newMover=()=>{ mover={x:W/2,ph:rnd(0,TAU),h:[10,200,330,50,140,280,20,180,300,60][blocks.length%10]}; };
+ const self={ root,
+  init(){ kit=GameKit("tower",root); goal=[6,8,10][GLV()]; blocks=[]; newMover(); },
+  resize(){},
+  update(dt,t){ kit.update(dt); const L=GLV();
+   if(mover){ mover.ph+=dt*[0,1.1,1.8][L]*SPD; mover.x=W/2+(L?Math.sin(mover.ph)*W*.3:0); }
+   const scroll=Math.max(0,blocks.length-5)*bh(); sway+=( (blocks.length>=goal?1:0) -sway)*dt;
+   if(fall){ fall.vy+=2600*S*dt; fall.y+=fall.vy*dt; const ty=topY(); if(fall.y>=ty){ blocks.push({x:fall.x,h:fall.h}); Audio.note(Audio.freq(root,blocks.length),{gain:.14,dur:1.4,bright:.3,pan:fall.x/W*2-1});
+     kit.add(1,fall.x,ty,fall.h); fall=null; if(blocks.length>=goal){ done=3.2; kit.celebrate(W/2,H*.4); } else newMover(); } }
+   if(miss){ miss.vy+=1800*S*dt; miss.y+=miss.vy*dt; miss.a+=miss.va*dt; if(miss.y>H+200){ miss=null; newMover(); } }
+   if(done>0){ done-=dt; if(done<=0){ blocks=[]; newMover(); } } },
+  draw(t){ bgGrad("#071a12","#0c2a1e","#113522"); const w=bw(), h=bh(), scroll=Math.max(0,blocks.length-5)*h;
+   ctx.save(); ctx.translate(0,scroll);
+   ctx.fillStyle="rgba(255,255,255,.08)"; ctx.fillRect(0,base(),W,H);
+   // goal flag
+   const gy=base()-goal*h; ctx.strokeStyle="rgba(255,216,74,.6)"; ctx.setLineDash([12*S,10*S]); ctx.lineWidth=3*S; ctx.beginPath(); ctx.moveTo(W*.2,gy); ctx.lineTo(W*.8,gy); ctx.stroke(); ctx.setLineDash([]);
+   kit.star(W*.8+20*S,gy,18*S,"#ffd84a");
+   const blk=(x,y,hu,a=0)=>{ ctx.save(); ctx.translate(x,y); ctx.rotate(a); const g=ctx.createLinearGradient(0,-h/2,0,h/2); g.addColorStop(0,`hsl(${hu},85%,66%)`); g.addColorStop(1,`hsl(${hu},75%,42%)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.roundRect(-w/2,-h/2,w,h,h*.25); ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=3*S; ctx.stroke(); ctx.restore(); };
+   blocks.forEach((b,i)=>blk(b.x+Math.sin(t*3+i*.6)*sway*6*S*i/goal,base()-i*h-h/2,b.h));
+   if(fall) blk(fall.x,fall.y,fall.h); if(miss) blk(miss.x,miss.y,miss.h,miss.a);
+   ctx.restore();
+   if(mover){ const my=Math.min(topY()+scroll-h*3.2,H*.2); ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=2*S; ctx.beginPath(); ctx.moveTo(mover.x,0); ctx.lineTo(mover.x,my-h/2); ctx.stroke(); blk(mover.x,my,mover.h);
+    if(GLV()>0 && blocks.length){ ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.setLineDash([6*S,8*S]); ctx.beginPath(); ctx.moveTo(mover.x,my+h/2); ctx.lineTo(mover.x,topY()+scroll); ctx.stroke(); ctx.setLineDash([]); } }
+   kit.draw(); },
+  act(x,y,kind){ if(kind==="drag" || !mover || fall || miss || done>0) return false;
+   const L=GLV(), w=bw(), scroll=Math.max(0,blocks.length-5)*bh(), my=Math.min(topY()+scroll-bh()*3.2,H*.2);
+   const under = blocks.length? blocks[blocks.length-1].x : W/2;
+   const overlap = 1-Math.abs(mover.x-under)/w;
+   if(L===0 || !blocks.length || overlap>.3){ fall={x:(L===0&&blocks.length)?under:mover.x, y:my-scroll, vy:0, h:mover.h}; mover=null; return "hit"; }
+   miss={x:mover.x,y:my-scroll,vy:0,a:0,va:(mover.x<under?-1:1)*2,h:mover.h}; mover=null; Audio.note(Audio.freq(root,0),{gain:.05,dur:.8,bright:0}); return true; },
+  targets(){ const scroll=Math.max(0,blocks.length-5)*bh(); return [{x:W/2,y:Math.min(H*.62,topY()+scroll),r:Math.max(bw()*.6,90*S)}]; },
+  icon(x,y,r){ ctx.strokeRect(x-r*.3,y+r*.12,r*.6,r*.2); ctx.strokeRect(x-r*.22,y-r*.1,r*.44,r*.2); ctx.strokeRect(x-r*.14,y-r*.32,r*.28,r*.2); }
+ };
+ return self;
+};
+
 /* ---- Choice board (child picks the next scene) ---- */
 function ChoiceScene(ids, onPick){
  const icons = ids.map(id=>Scenes[id]()); let picked=-1, pt=0, t0=performance.now()/1000; const sp=new Sparks();
@@ -1454,10 +1714,13 @@ const UI = {
   document.querySelectorAll("#langs button").forEach(b=>{b.classList.toggle("on",b.dataset.lang===settings.lang); b.onclick=()=>{settings.lang=b.dataset.lang; this.save(); this.build();};});
   // scenes grid with live mini previews
   const grid=$("sceneGrid"); grid.innerHTML="";
-  SCENE_ORDER.forEach(id=>{
+  this.tab=this.tab||"scenes";
+  document.querySelectorAll("#tabs button").forEach(b=>{ b.classList.toggle("on",b.dataset.tab===this.tab); b.onclick=()=>{ if(this.tab===b.dataset.tab) return; this.tab=b.dataset.tab; this.build(); this.refresh(); this.startPreviews(); }; });
+  $("gridHint").textContent=T(this.tab==="games"?"gamesHint":"scenesHint");
+  (this.tab==="games"?GAME_ORDER:SCENE_ORDER).forEach(id=>{
    const d=document.createElement("div"); d.className="scene"; d.dataset.id=id;
    const pc=document.createElement("canvas"); d.appendChild(pc);
-   d.insertAdjacentHTML("beforeend",`<div class="ord"></div><div class="nm">${sceneName(id)}</div><div class="gl">${SCENE_INFO[id][settings.lang==="he"?"g_he":"g_en"]}</div>`);
+   d.insertAdjacentHTML("beforeend",`${isGame(id)?`<div class="gm">${T("gameTag")}</div>`:""}<div class="ord"></div><div class="nm">${sceneName(id)}</div><div class="gl">${SCENE_INFO[id][settings.lang==="he"?"g_he":"g_en"]}</div>`);
    d.onclick=()=>{ const i=settings.scenes.indexOf(id); if(i>=0) settings.scenes.splice(i,1); else settings.scenes.push(id); this.save(); this.refresh(); };
    grid.appendChild(d);
   });
@@ -1465,6 +1728,7 @@ const UI = {
   this.seg("segBetween",[["auto",T("auto")],["choice",T("choice")]],"between");
   this.seg("segInt",[[0,T("calm")],[1,T("balanced")],[2,T("vivid")]],"intensity");
   this.seg("segInt2",[[0,T("calm")],[1,T("balanced")],[2,T("vivid")]],"intensity",()=>{applyIntensity();});
+  this.seg("segLevel",[[0,T("easy")],[1,T("medium")],[2,T("hard")]],"gameLevel");
   this.seg("segBalloon",[["yellow",T("yellow")],["red",T("red")]],"balloonColor");
   $("swMic").onclick=()=>{settings.voiceMic=!settings.voiceMic; this.save(); this.refresh();};
   $("sReport").onclick=()=>this.report();
@@ -1502,10 +1766,11 @@ const UI = {
  refresh(){
   document.querySelectorAll(".scene").forEach(d=>{ const i=settings.scenes.indexOf(d.dataset.id); d.classList.toggle("on",i>=0); d.querySelector(".ord").textContent=i>=0?i+1:""; });
   this.orderList();
+  $("rowLevel").classList.toggle("hidden",!settings.scenes.some(isGame));
   $("rowBalloon").classList.toggle("hidden",!settings.scenes.includes("balloon"));
   $("rowMic").classList.toggle("hidden",!settings.scenes.includes("voice"));
   $("swMic").classList.toggle("on",!!settings.voiceMic);
-  const segMap={segBalloon:"balloonColor",segLen:"minutes",segBetween:"between",segInt:"intensity",segInt2:"intensity",segSound:"sound"};
+  const segMap={segLevel:"gameLevel",segBalloon:"balloonColor",segLen:"minutes",segBetween:"between",segInt:"intensity",segInt2:"intensity",segSound:"sound"};
   for(const id in segMap) $(id).querySelectorAll("button").forEach(b=>b.classList.toggle("on",String(settings[segMap[id]])===b.dataset.v));
   document.querySelectorAll(".opt").forEach(o=>o.classList.toggle("on",o.dataset.v===settings.access));
   $("swMusic").classList.toggle("on",settings.music);
@@ -1660,7 +1925,7 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
  table(rows){
   const fmt=s=>{s=Math.round(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
   const tot=rows.reduce((a,r)=>({dur:a.dur+r.dur,actions:a.actions+r.actions,prompts:a.prompts+r.prompts,resp:a.resp+r.resp,hits:a.hits+r.hits}),{dur:0,actions:0,prompts:0,resp:0,hits:0});
-  const HITS=["catch","balloon"]; const anyHits=rows.some(r=>HITS.includes(r.id));
+  const HITS={includes:id=>["catch","balloon"].includes(id)||isGame(id)}; const anyHits=rows.some(r=>HITS.includes(r.id));
   let h=`<tr><th>${T("scene")}</th><th class="n">${T("time")}</th><th class="n">${T("actions")}</th><th class="n">${T("apm")}</th><th class="n">${T("first")}</th><th class="n">${T("promptsCol")}</th><th class="n">${T("resp")}</th>${anyHits?`<th class="n">${T("catches")}</th>`:""}</tr>`;
   rows.forEach(r=>{ h+=`<tr><td>${sceneName(r.id)}</td><td class="n">${fmt(r.dur)}</td><td class="n">${r.actions}</td><td class="n">${(r.actions/Math.max(r.dur/60,.1)).toFixed(1)}</td><td class="n">${r.first==null?"-":r.first.toFixed(1)+" "+T("sec")}</td><td class="n">${r.prompts}</td><td class="n">${r.resp}</td>${anyHits?`<td class="n">${HITS.includes(r.id)?r.hits:"-"}</td>`:""}</tr>`; });
   h+=`<tr class="tot"><td>${T("total")}</td><td class="n">${fmt(tot.dur)}</td><td class="n">${tot.actions}</td><td class="n">${(tot.actions/Math.max(tot.dur/60,.1)).toFixed(1)}</td><td class="n"></td><td class="n">${tot.prompts}</td><td class="n">${tot.resp}</td>${anyHits?`<td class="n">${tot.hits}</td>`:""}</tr>`;
@@ -1687,7 +1952,7 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
   const head=["date","child","access","intensity","scene","seconds","actions","actions_per_min","first_response_s","prompts","responded_to_prompt","catches","notes"];
   const lines=[head.join(",")];
   const at=new Date(L.at);
-  L.rows.forEach(r=>lines.push([at.toISOString(),L.child,L.access,["calm","balanced","vivid"][L.intensity==null?1:L.intensity],SCENE_INFO[r.id].en,Math.round(r.dur),r.actions,(r.actions/Math.max(r.dur/60,.1)).toFixed(1),r.first==null?"":r.first.toFixed(1),r.prompts,r.resp,["catch","balloon"].includes(r.id)?r.hits:"",JSON.stringify($("notes").value||"")].map(v=>/[,"\n]/.test(String(v))&&!String(v).startsWith('"')?JSON.stringify(String(v)):v).join(",")));
+  L.rows.forEach(r=>lines.push([at.toISOString(),L.child,L.access,["calm","balanced","vivid"][L.intensity==null?1:L.intensity],SCENE_INFO[r.id].en,Math.round(r.dur),r.actions,(r.actions/Math.max(r.dur/60,.1)).toFixed(1),r.first==null?"":r.first.toFixed(1),r.prompts,r.resp,(["catch","balloon"].includes(r.id)||isGame(r.id))?r.hits:"",JSON.stringify($("notes").value||"")].map(v=>/[,"\n]/.test(String(v))&&!String(v).startsWith('"')?JSON.stringify(String(v)):v).join(",")));
   try{navigator.clipboard&&navigator.clipboard.writeText(lines.join("\n"));}catch(e){}
   const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}); const a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download=`sensory-session-${(L.child||"child").replace(/[^\w\u0590-\u05FF-]/g,"")}-${at.toISOString().slice(0,10)}.csv`; a.click();
