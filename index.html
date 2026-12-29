@@ -47,6 +47,17 @@ h1{font-size:26px;font-weight:650;letter-spacing:.2px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;backdrop-filter:blur(14px)}
 .card h2{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:14px}
 .card + .card{margin-top:18px}
+.camrow{display:flex;gap:12px;align-items:flex-start;margin:8px 0}
+.camview{width:150px;height:112px;border-radius:12px;overflow:hidden;background:#000;flex:none;border:2px solid var(--line)}
+.camview.face{border-color:#6fe3b4}
+.camview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cambtns{display:flex;gap:8px;flex-wrap:wrap}.cambtns .btn{min-height:44px;padding:8px 14px;font-size:14px}
+#calib{position:fixed;inset:0;background:#05060f;z-index:9999}
+#calib .cdot{position:absolute;width:70px;height:70px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 18%,#ffd84a 30%,rgba(255,216,74,.15) 70%);box-shadow:0 0 40px #ffd84a;transition:left .5s,top .5s}
+#calib .cdot.go{animation:cpulse 2.2s ease-in-out}
+@keyframes cpulse{0%{transform:translate(-50%,-50%) scale(1.6)}40%{transform:translate(-50%,-50%) scale(.8)}100%{transform:translate(-50%,-50%) scale(.6)}}
+#calib .ctxt{position:absolute;left:0;right:0;bottom:6%;text-align:center;color:#cdd3f5;font-size:22px}
+#calib .cstop{position:absolute;top:16px;inset-inline-end:16px;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #444;background:#151a33;color:#fff;font-size:16px}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tabs button{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;cursor:pointer}
 .tabs button.on{background:linear-gradient(90deg,#7cc8ff,#c69cff);color:#05060f;border-color:transparent}
@@ -182,6 +193,15 @@ textarea{width:100%;min-height:80px;margin-top:14px;resize:vertical}
      <div class="opts" id="accessOpts"></div>
      <div class="row" id="rowDwell"><label data-t="dwell"></label>
       <div style="display:flex;align-items:center;gap:10px"><input type="range" id="rDwell" min="500" max="3000" step="100"><span class="val" id="vDwell"></span></div></div>
+     <div class="row" id="rowGazeSrc"><label data-t="gazeSrc"></label><div class="seg" id="segGaze"></div></div>
+     <div id="camBox" class="hidden">
+      <div class="camrow"><div class="camview" id="camView"></div>
+       <div style="flex:1"><div id="camStatus" class="note" style="margin:0 0 8px"></div>
+        <div class="cambtns"><button type="button" class="btn" id="camStart" data-t="camStart"></button><button type="button" class="btn" id="camCalBtn" data-t="camCal"></button><button type="button" class="btn" id="camCentre" data-t="camCentre"></button></div></div></div>
+      <div class="note" id="camTip"></div>
+      <div class="row"><label data-t="camGain"></label><div style="display:flex;align-items:center;gap:10px"><input type="range" id="rGain" min="0.5" max="2" step="0.1"><span class="val" id="vGain"></span></div></div>
+      <div class="note" data-t="camNote"></div>
+     </div>
      <div id="gazePad" class="hidden" style="position:relative;height:150px;border:1px dashed var(--line);border-radius:14px;margin:6px 0 12px;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:10px;overflow:hidden">
       <span id="gazePadTxt" data-t="gazeTest"></span>
       <div id="gazeRing" style="position:absolute;width:64px;height:64px;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)"></div>
@@ -269,7 +289,7 @@ const STR = {
   a_ce:"Switch: cause and effect",a_ce_d:"Every switch press makes something happen.",
   a_scan:"Switch: automatic scanning",a_scan_d:"A highlight moves between targets; a press selects.",
   a_two:"Two switches",a_two_d:"Switch 1 moves the highlight, switch 2 selects.",
-  a_gaze:"Eye gaze (dwell)",a_gaze_d:"Look at a spot; it activates after the dwell time. Needs an eye tracker that moves the pointer (for example Tobii with mouse emulation on). A mouse works for testing.",gazeTest:"Test here: rest the pointer or gaze in this box",gazeOk:"Activated",
+  a_gaze:"Eye gaze (dwell)",a_gaze_d:"Look at a spot; it activates after the dwell time. Works with an eye tracker, or with the device camera (choose the source below).",gazeSrc:"Gaze source",src_tracker:"Eye tracker",src_head:"Camera: head",src_eyes:"Camera: eyes",camNote:"The camera picture is processed only on this device. Nothing is recorded, stored or sent.",camStart:"Start camera",camStop:"Stop camera",camCal:"Calibrate",camCentre:"Re-centre",camGain:"Pointer speed",camOn:"Camera on. Face found.",camNoFace:"Camera on, but no face found. Sit facing the screen in good light.",camOff:"Camera off. It starts by itself when the session starts.",camDenied:"Camera permission was refused. Allow the camera for this site in the browser settings, then try again.",camNo:"No camera was found on this device.",camFail:"The camera could not start. Close other apps that use the camera and try again.",camLoading:"Starting the camera...",camCalOk:"Calibrated for this child.",calLook:"Look at the star",cancel:"Cancel",camHeadTip:"Head: the child moves their head a little to move the pointer. This is the most reliable camera option. Re-centre with the child looking at the middle of the screen.",camEyesTip:"Eyes: follows where the child looks. Calibrate for each child first (9 stars). Works best with the head still, the face well lit and the tablet at eye level.",gazeTest:"Test here: rest the pointer or gaze in this box",gazeOk:"Activated",
   switchNote:"Switch interfaces send key presses. Switch 1: Space or 1. Switch 2: Enter or 2. Press a switch now to test.",
   games:"Games",gamesHint:"Games give points, stars and celebrations. Easy level always succeeds, so every child can win. Games can be mixed with scenes in one session.",gameLevel:"Game level",easy:"Easy",medium:"Medium",hard:"Hard",gameTag:"GAME",points:"Points",sw1:"Switch 1",sw2:"Switch 2",order:"Session order",orderEmpty:"No scenes selected. Tap scenes above to add them.",up:"Move up",down:"Move down",balloonColour:"Bright Balloon colour",yellow:"Yellow",red:"Red",voiceMic:"Voice Garden uses the microphone",report:"Download report",reportTitle:"Sensory session report",notesH:"Therapist notes",children:"Children",remove:"Remove",confirmRemove:"Confirm remove",addChild:"Add child",firstName:"First name",initial:"Surname initial",noChild:"No child selected",childNote:"Choosing a child loads their last settings. Each session is saved under the selected child.",sessionsFor:"Sessions: {n}",close:"Close",
   privacy:"Children, settings and session records are stored only in this browser on this device.",
@@ -290,7 +310,7 @@ const STR = {
   a_ce:"מתג: סיבה ותוצאה",a_ce_d:"כל לחיצה על המתג מפעילה תגובה.",
   a_scan:"מתג: סריקה אוטומטית",a_scan_d:"הדגשה עוברת בין המטרות; לחיצה בוחרת.",
   a_two:"שני מתגים",a_two_d:"מתג 1 מזיז את ההדגשה, מתג 2 בוחר.",
-  a_gaze:"מבט עיניים (השהייה)",a_gaze_d:"מבט על נקודה מפעיל אותה לאחר זמן ההשהייה. נדרש עוקב עיניים שמזיז את סמן העכבר (למשל Tobii עם אמולציית עכבר). אפשר לבדוק גם עם עכבר.",gazeTest:"בדיקה: השאירו את הסמן או המבט בתיבה זו",gazeOk:"הופעל",
+  a_gaze:"מבט עיניים (השהייה)",a_gaze_d:"מבט על נקודה מפעיל אותה לאחר זמן ההשהייה. עובד עם עוקב עיניים, או עם המצלמה של המכשיר (בחרו מקור למטה).",gazeSrc:"מקור המבט",src_tracker:"עוקב עיניים",src_head:"מצלמה: ראש",src_eyes:"מצלמה: עיניים",camNote:"תמונת המצלמה מעובדת רק במכשיר הזה. שום דבר לא מוקלט, נשמר או נשלח.",camStart:"הפעלת מצלמה",camStop:"עצירת מצלמה",camCal:"כיול",camCentre:"מרכוז מחדש",camGain:"מהירות הסמן",camOn:"המצלמה פועלת. הפנים זוהו.",camNoFace:"המצלמה פועלת אך לא זוהו פנים. שבו מול המסך באור טוב.",camOff:"המצלמה כבויה. היא תופעל מעצמה בתחילת המפגש.",camDenied:"ההרשאה למצלמה נדחתה. אפשרו מצלמה לאתר זה בהגדרות הדפדפן ונסו שוב.",camNo:"לא נמצאה מצלמה במכשיר.",camFail:"לא ניתן היה להפעיל את המצלמה. סגרו אפליקציות אחרות שמשתמשות במצלמה ונסו שוב.",camLoading:"מפעילים את המצלמה...",camCalOk:"כויל עבור הילד/ה.",calLook:"הסתכלו על הכוכב",cancel:"ביטול",camHeadTip:"ראש: הילד/ה מזיז/ה מעט את הראש כדי להזיז את הסמן. זו האפשרות המצלמתית האמינה ביותר. מרכזו מחדש כשהילד/ה מסתכל/ת על אמצע המסך.",camEyesTip:"עיניים: עוקב אחרי המבט. יש לכייל לכל ילד/ה קודם (9 כוכבים). עובד הכי טוב כשהראש יציב, הפנים מוארות והטאבלט בגובה העיניים.",gazeTest:"בדיקה: השאירו את הסמן או המבט בתיבה זו",gazeOk:"הופעל",
   switchNote:"ממשקי מתגים שולחים הקשות מקלדת. מתג 1: רווח או 1. מתג 2: Enter או 2. לחצו על מתג לבדיקה.",
   games:"משחקים",gamesHint:"המשחקים נותנים נקודות, כוכבים וחגיגות. ברמה הקלה כל פעולה מצליחה, כך שכל ילד/ה יכול/ה לנצח. אפשר לשלב משחקים וסצנות באותו מפגש.",gameLevel:"רמת משחק",easy:"קלה",medium:"בינונית",hard:"מתקדמת",gameTag:"משחק",points:"נקודות",sw1:"מתג 1",sw2:"מתג 2",order:"סדר המפגש",orderEmpty:"לא נבחרו סצנות. הקישו על סצנות למעלה כדי להוסיף.",up:"הזזה למעלה",down:"הזזה למטה",balloonColour:"צבע הבלון הזוהר",yellow:"צהוב",red:"אדום",voiceMic:"גן הקול משתמש במיקרופון",report:"הורדת דוח",reportTitle:"דוח מפגש חושי",notesH:"הערות המטפל/ת",children:"ילדים",remove:"הסרה",confirmRemove:"לאשר הסרה",addChild:"הוספת ילד/ה",firstName:"שם פרטי",initial:"אות משפחה",noChild:"לא נבחר/ה ילד/ה",childNote:"בחירת ילד/ה טוענת את ההגדרות האחרונות שלו/ה. כל מפגש נשמר תחת הילד/ה שנבחר/ה.",sessionsFor:"מפגשים: {n}",close:"סגירה",
   privacy:"ההגדרות ורישומי המפגשים נשמרים רק בדפדפן זה במכשיר זה.",
@@ -330,7 +350,7 @@ const isGame = id => !!(SCENE_INFO[id]||{}).game;
 const SCENE_ORDER = ["tubes","strands","sea","flies","stars","paint","catch","breathe","balloon","lanterns","sunrise","voice","rain","cascade","train","bowls"];
 
 /* ---------------- settings & storage ---------------- */
-const DEFAULTS = {lang:"en",child:"",childId:"",balloonColor:"yellow",voiceMic:false,gameLevel:0,scenes:["tubes","sea","catch","breathe"],minutes:10,between:"auto",
+const DEFAULTS = {lang:"en",child:"",childId:"",balloonColor:"yellow",voiceMic:false,gameLevel:0,gazeSrc:"head",camCal:null,camGain:1,scenes:["tubes","sea","catch","breathe"],minutes:10,between:"auto",
   intensity:1,sound:2,music:true,promptSec:15,access:"touch",dwellMs:1200,scanMs:2500,volume:80};
 const LS = {
  get(k,d){try{const v=localStorage.getItem("ss_"+k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -1547,7 +1567,7 @@ const Session = {
  endNow(){ this.paused=false; this.windDown=true; this.fade=Math.min(this.fade,.35); this.fadeTarget=0; Audio.level=0; Audio.applyLevel(5); UI.hidePause(); },
  showSummary(){
   if(this.scene && this.scene.dispose) this.scene.dispose();
-  this.running=false; Audio.setPad(null); Input.keysDown.clear(); UI.exitKid(); UI.summary(this.log, this.startedAt, this.elapsed);
+  this.running=false; Audio.setPad(null); Input.keysDown.clear(); Cam.stop(); UI.exitKid(); UI.summary(this.log, this.startedAt, this.elapsed);
  }
 };
 
@@ -1594,9 +1614,14 @@ const Input = {
   e.preventDefault(); const [x,y]=this.xy(e); const p=this.ptr[e.pointerId];
   if(p){ const dx=x-p.x, dy=y-p.y; if(Math.abs(dx)+Math.abs(dy)>2){ Session.action(x,y,"drag",{dx,dy,px:p.x,py:p.y}); p.x=x; p.y=y; }
    if(this.hold.id===e.pointerId && !this.inCorner(x,y)) this.hold.id=null; return; }
-  if(settings.access==="gaze"){ const g=this.gaze; const px=g.x, py=g.y, was=g.active;
-   g.move(x,y); this.lastMove=performance.now();
-   if(was && Session.scene && Session.scene.followsGaze){ const dx=g.x-px, dy=g.y-py; if(Math.abs(dx)+Math.abs(dy)>3) Session.action(g.x,g.y,"drag",{dx,dy,px,py,gaze:true}); } }
+  if(settings.access==="gaze" && !(Cam.wanted() && Cam.on)) this.gazeAt(x,y,false);
+ },
+ /* one gaze point, from an eye tracker (pointer) or from the camera */
+ gazeAt(x,y,fromCam){
+  if(!Session.running){ if(fromCam) UI.padGaze(x,y); return; }
+  const g=this.gaze; const px=g.x, py=g.y, was=g.active;
+  g.move(x,y); this.lastMove=performance.now();
+  if(was && Session.scene && Session.scene.followsGaze){ const dx=g.x-px, dy=g.y-py; if(Math.abs(dx)+Math.abs(dy)>3) Session.action(g.x,g.y,"drag",{dx,dy,px,py,gaze:true}); }
  },
  isHolding(sc){
   if(Session.paused) return false;
@@ -1642,6 +1667,111 @@ const Input = {
 };
 
 /* =====================================================================
+   CAMERA POINTER - head or eye tracking with the device camera.
+   Uses MediaPipe Face Landmarker, stored with the app (vendor/mediapipe).
+   Every frame is processed on the device; no image is kept or sent.
+   The camera point drives the same dwell, cursor and targets as an eye tracker.
+   ===================================================================== */
+const Cam = {
+ on:false, starting:null, lm:null, stream:null, video:null, face:false, feat:null, err:"", sx:null, sy:null, last:0, center:null, centerBuf:[], listeners:[],
+ src(){ return settings.gazeSrc||"head"; },
+ wanted(){ return settings.access==="gaze" && this.src()!=="tracker"; },
+ start(){
+  if(this.on) return Promise.resolve(true);
+  if(this.starting) return this.starting;
+  this.starting=(async()=>{
+   try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error("nocam");
+    this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:480},height:{ideal:360},frameRate:{ideal:30}},audio:false});
+    const v=this.video=document.createElement("video"); v.playsInline=true; v.muted=true; v.autoplay=true; v.srcObject=this.stream; await v.play();
+    if(!this.lm){
+     const vision=await import(new URL("vendor/mediapipe/vision_bundle.mjs",location.href).href);
+     const files=await vision.FilesetResolver.forVisionTasks(new URL("vendor/mediapipe/wasm",location.href).href);
+     const opts={baseOptions:{modelAssetPath:new URL("vendor/mediapipe/face_landmarker.task",location.href).href,delegate:"GPU"},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true};
+     try{ this.lm=await vision.FaceLandmarker.createFromOptions(files,opts); }
+     catch(e){ opts.baseOptions.delegate="CPU"; this.lm=await vision.FaceLandmarker.createFromOptions(files,opts); }
+    }
+    this.on=true; this.err=""; this.nDet=0; this.cost=null; this.center=null; this.centerBuf=[]; this.sx=null; this.loop(); return true;
+   }catch(e){ this.err=(e&&e.name==="NotAllowedError")?"denied":(e&&e.message==="nocam"||e&&e.name==="NotFoundError")?"nocam":"failed"; this.stop(); return false; }
+   finally{ this.starting=null; this.emit(); }
+  })();
+  return this.starting;
+ },
+ stop(){ this.on=false; if(this.stream) this.stream.getTracks().forEach(t=>t.stop()); this.stream=null; if(this.video){ this.video.srcObject=null; } this.face=false; this.emit(); },
+ emit(){ this.listeners.forEach(f=>{ try{f();}catch(e){} }); },
+ loop(){
+  if(!this.on) return;
+  // tracking time is kept to about a quarter of the device's time, so the scenes stay smooth
+  const v=this.video, now=performance.now(), gap=Math.max(TOUCH_DEVICE?50:33, (this.cost||20)*4);
+  if(v.readyState>=2 && now-this.last>=gap){ this.last=now;
+   try{ const t0=performance.now(); this.process(this.lm.detectForVideo(v,now)); const c=Math.min(150,performance.now()-t0); this.nDet=(this.nDet||0)+1; if(this.nDet>3) this.cost=this.cost==null?c:this.cost*.8+c*.2; }catch(e){} }
+  (v.requestVideoFrameCallback? v.requestVideoFrameCallback(()=>this.loop()) : requestAnimationFrame(()=>this.loop()));
+ },
+ process(r){
+  const was=this.face;
+  if(!r||!r.faceLandmarks||!r.faceLandmarks.length){ this.face=false; if(was) this.emit(); return; }
+  this.face=true; if(!was) this.emit();
+  const L=r.faceLandmarks[0], bs={}; ((r.faceBlendshapes&&r.faceBlendshapes[0]&&r.faceBlendshapes[0].categories)||[]).forEach(c=>bs[c.categoryName]=c.score);
+  const m=(r.facialTransformationMatrixes&&r.facialTransformationMatrixes[0]&&r.facialTransformationMatrixes[0].data)||null;
+  const yaw=m?Math.atan2(m[8],m[10]):0, pitch=m?Math.asin(clamp(-m[9],-1,1)):0;
+  // eyes: positive gx = looking to the camera's right side of the picture; positive gy = up
+  const gx=((bs.eyeLookInLeft||0)-(bs.eyeLookOutLeft||0)+(bs.eyeLookOutRight||0)-(bs.eyeLookInRight||0))/2;
+  const gy=((bs.eyeLookUpLeft||0)+(bs.eyeLookUpRight||0)-(bs.eyeLookDownLeft||0)-(bs.eyeLookDownRight||0))/2;
+  const nose=L[1]; const f=this.feat={nx:nose.x,ny:nose.y,gx,gy,yaw,pitch};
+  if(this.cal){ this.cal.push(f); return; }
+  if(!this.center){ this.centerBuf.push(f); if(this.centerBuf.length>=8) this.center=this.avg(this.centerBuf); return; }
+  const p=this.map(f); if(!p) return;
+  // adaptive smoothing: steady when still, quick when the head moves
+  if(this.sx==null){ this.sx=p[0]; this.sy=p[1]; }
+  const sp=Math.hypot(p[0]-this.sx,p[1]-this.sy)/Math.min(window.innerWidth,window.innerHeight), a=clamp(.12+sp*2.2,.12,.6);
+  this.sx+=(p[0]-this.sx)*a; this.sy+=(p[1]-this.sy)*a;
+  Input.gazeAt(clamp(this.sx,2,window.innerWidth-2),clamp(this.sy,2,window.innerHeight-2),true);
+ },
+ avg(a){ const o={}; for(const k in a[0]) o[k]=a.reduce((s,x)=>s+x[k],0)/a.length; return o; },
+ vec(f,mode){ return mode==="eyes"? [1,f.gx,f.gy,f.yaw,f.pitch] : [1,f.nx,f.ny]; },
+ map(f){
+  const mode=this.src(), Wv=window.innerWidth, Hv=window.innerHeight, cal=(settings.camCal||{})[mode];
+  if(cal){ const v=this.vec(f,mode); const x=v.reduce((s,q,i)=>s+q*cal.wx[i],0), y=v.reduce((s,q,i)=>s+q*cal.wy[i],0); return [x*Wv,y*Hv]; }
+  const c=this.center, k=(settings.camGain||1);
+  if(mode==="eyes"){   // rough default until calibrated: eyes and head turn together
+   return [Wv*(.5+((f.gx-c.gx)*1.1-(f.yaw-c.yaw)*2.2)*k), Hv*(.5-((f.gy-c.gy)*1.4+(f.pitch-c.pitch)*2.4)*k)]; }
+  // head pointer: small head movements cover the screen (mirror: head to the child's left moves the pointer left)
+  return [Wv*(.5-(f.nx-c.nx)*4.2*k), Hv*(.5+(f.ny-c.ny)*5.6*k)];
+ },
+ recentre(){ this.center=null; this.centerBuf=[]; this.sx=null; },
+ /* calibration: the child looks at a star in each position; a straight-line fit maps the camera to the screen */
+ calibrate(){
+  return new Promise(async res=>{
+   if(!(await this.start())) return res(false);
+   const mode=this.src(), pts=mode==="eyes"? [[.5,.5],[.12,.15],[.88,.15],[.12,.85],[.88,.85],[.5,.15],[.5,.85],[.12,.5],[.88,.5]] : [[.5,.5],[.15,.2],[.85,.2],[.15,.8],[.85,.8]];
+   const ov=document.createElement("div"); ov.id="calib"; ov.innerHTML=`<div class="cdot"></div><div class="ctxt">${esc(T("calLook"))}</div><button type="button" class="cstop">${esc(T("cancel"))}</button>`;
+   document.body.appendChild(ov); const dot=ov.querySelector(".cdot"); let stop=false; ov.querySelector(".cstop").onclick=()=>{ stop=true; };
+   Audio.init(); const rows=[];
+   for(let i=0;i<pts.length&&!stop;i++){ const [px,py]=pts[i];
+    dot.style.left=(px*100)+"%"; dot.style.top=(py*100)+"%"; dot.classList.remove("go"); void dot.offsetWidth; dot.classList.add("go");
+    Audio.note(Audio.freq(262,5+i%5),{gain:.08,dur:1.2});
+    await new Promise(r=>setTimeout(r,900)); this.cal=[]; await new Promise(r=>setTimeout(r,1300)); const got=this.cal; this.cal=null;
+    if(got.length>=4){ const a=this.avg(got.slice(Math.floor(got.length*.25))); rows.push({v:this.vec(a,mode),x:px,y:py}); } }
+   this.cal=null; ov.remove();
+   if(stop||rows.length<(mode==="eyes"?6:4)) return res(false);
+   const wx=lsq(rows.map(r=>r.v),rows.map(r=>r.x)), wy=lsq(rows.map(r=>r.v),rows.map(r=>r.y));
+   settings.camCal=Object.assign({},settings.camCal||{},{[mode]:{wx,wy}}); this.sx=null; UI.save();
+   [0,4,7].forEach((q,i)=>Audio.note(Audio.freq(262,q+5),{gain:.09,dur:1.4,delay:i*.1})); res(true);
+  });
+ }
+};
+/* least squares with a little ridge, so a few noisy points still give a steady map */
+function lsq(A,b){
+ const n=A[0].length, M=Array.from({length:n},()=>new Array(n+1).fill(0));
+ A.forEach((row,k)=>{ for(let i=0;i<n;i++){ for(let j=0;j<n;j++) M[i][j]+=row[i]*row[j]; M[i][n]+=row[i]*b[k]; } });
+ for(let i=1;i<n;i++) M[i][i]+=1e-4;
+ for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r; [M[c],M[p]]=[M[p],M[c]];
+  const d=M[c][c]||1e-9; for(let j=c;j<=n;j++) M[c][j]/=d;
+  for(let r=0;r<n;r++) if(r!==c){ const f=M[r][c]; for(let j=c;j<=n;j++) M[r][j]-=f*M[c][j]; } }
+ return M.map(r=>r[n]);
+}
+
+/* =====================================================================
    OVERLAY DRAWING (scan highlight, prompts, dwell ring, corner hold)
    ===================================================================== */
 function drawOverlays(t){
@@ -1669,6 +1799,11 @@ function drawOverlays(t){
   ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.lineWidth=6*S; ctx.beginPath(); ctx.arc(g.ax,g.ay,34*S,0,TAU); ctx.stroke();
   ctx.strokeStyle="rgba(140,220,255,.95)"; ctx.beginPath(); ctx.arc(g.ax,g.ay,34*S,-Math.PI/2,-Math.PI/2+TAU*q); ctx.stroke();
  }
+ // camera pointer: a clear sign for the therapist when the face is not seen
+ if(Cam.wanted() && Session.running && (!Cam.on || !Cam.face)){
+  const x=46, y=H-46; ctx.fillStyle="rgba(0,0,0,.55)"; ctx.beginPath(); ctx.roundRect(x-26,y-22,52,44,12); ctx.fill();
+  ctx.strokeStyle="rgba(255,190,120,.95)"; ctx.lineWidth=3; ctx.beginPath(); ctx.roundRect(x-15,y-9,24,18,4); ctx.moveTo(x+9,y-3); ctx.lineTo(x+16,y-8); ctx.lineTo(x+16,y+8); ctx.lineTo(x+9,y+3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-20,y+16); ctx.lineTo(x+20,y-16); ctx.stroke(); }
  // corner hold progress (visible only while held)
  if(Input.hold.id!=null){ const q=clamp((performance.now()-Input.hold.t0)/3000,0,1);
   ctx.strokeStyle="rgba(255,255,255,.8)"; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(46,46,26,-Math.PI/2,-Math.PI/2+TAU*q); ctx.stroke(); }
@@ -1749,6 +1884,12 @@ const UI = {
   $("btnDelChild").onclick=()=>this.removeChild();
   $("notes").oninput=()=>this.saveNotes();
   this.gazePad();
+  this.seg("segGaze",[["tracker",T("src_tracker")],["head",T("src_head")],["eyes",T("src_eyes")]],"gazeSrc",()=>{ Cam.recentre(); this.camUI(); });
+  $("camStart").onclick=async()=>{ if(Cam.on){ Cam.stop(); } else { $("camStatus").textContent=T("camLoading"); await Cam.start(); } this.camUI(); };
+  $("camCalBtn").onclick=async()=>{ const ok=await Cam.calibrate(); this.camUI(); if(ok) $("camStatus").textContent=T("camCalOk"); };
+  $("camCentre").onclick=()=>{ Cam.recentre(); };
+  $("rGain").oninput=e=>{ settings.camGain=+e.target.value; this.save(); this.refresh(); };
+  Cam.listeners=[()=>this.camUI()];
   $("btnStart").onclick=()=>this.startSession();
   const eb=$("exitBtn");
   eb.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); this.showPause(); };
@@ -1779,6 +1920,11 @@ const UI = {
   $("rScan").value=settings.scanMs; $("vScan").textContent=(settings.scanMs/1000).toFixed(2).replace(/0$/,"")+" "+T("sec");
   $("rowDwell").classList.toggle("hidden",settings.access!=="gaze");
   $("gazePad").classList.toggle("hidden",settings.access!=="gaze");
+  $("rowGazeSrc").classList.toggle("hidden",settings.access!=="gaze");
+  $("segGaze").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(settings.gazeSrc||"head")===b.dataset.v));
+  $("rGain").value=settings.camGain||1; $("vGain").textContent=(settings.camGain||1).toFixed(1)+"x";
+  if(!Cam.wanted() && Cam.on && !Session.running) Cam.stop();
+  this.camUI();
   $("rowScan").classList.toggle("hidden",settings.access!=="scan");
   $("rVol").value=settings.volume;
   $("btnStart").disabled=settings.scenes.length===0; $("btnStart").title=settings.scenes.length?"":T("needScene");
@@ -1820,8 +1966,19 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
   try{ const blob=new Blob([doc],{type:"text/html"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }catch(e){}
  },
  /* gaze test pad on the setup screen: same dwell logic as in the session */
+ camUI(){
+  const box=$("camBox"); if(!box) return; const show=Cam.wanted(); box.classList.toggle("hidden",!show); if(!show) return;
+  const view=$("camView"); if(Cam.on && Cam.video && Cam.video.parentNode!==view){ view.innerHTML=""; view.appendChild(Cam.video); Cam.video.play().catch(()=>{}); }
+  if(!Cam.on) view.innerHTML="";
+  view.classList.toggle("face",Cam.on&&Cam.face);
+  $("camStart").textContent=T(Cam.on?"camStop":"camStart");
+  $("camStatus").textContent= Cam.starting? T("camLoading") : Cam.on? T(Cam.face?"camOn":"camNoFace") : Cam.err? T({denied:"camDenied",nocam:"camNo",failed:"camFail"}[Cam.err]) : T("camOff");
+  $("camTip").textContent=T(Cam.src()==="eyes"?"camEyesTip":"camHeadTip");
+ },
+ padGaze(x,y){ if(this._padMove) this._padMove(x,y); },
  gazePad(){
   const pad=$("gazePad"), ring=$("gazeRing"), d=new Dwell(); let n=0, timer=null;
+  this._padMove=(x,y)=>{ const r=pad.getBoundingClientRect(); if(!r.width||x<r.left||x>r.right||y<r.top||y>r.bottom){ if(d.active) pad.onpointerleave(); return; } pad.onpointermove({clientX:x,clientY:y}); };
   pad.onpointermove=e=>{ const r=pad.getBoundingClientRect(); d.move(e.clientX,e.clientY); ring.style.display="block"; ring.style.left=(d.ax-r.left)+"px"; ring.style.top=(d.ay-r.top)+"px";
    if(!timer) timer=setInterval(tick,40); };
   pad.onpointerleave=()=>{ d.active=false; ring.style.display="none"; clearInterval(timer); timer=null; };
@@ -1907,6 +2064,7 @@ footer{margin-top:32px;color:#777;font-size:12px}@media print{body{margin:0}}</s
   try{ if(screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); }catch(e){}
   try{ if(navigator.wakeLock) this.wake=await navigator.wakeLock.request("screen"); }catch(e){}
   try{ history.pushState({kid:1},""); }catch(e){}
+  if(Cam.wanted()) await Cam.start();
   resize(); Session._clock=0; Session.start();
  },
  exitKid(){
